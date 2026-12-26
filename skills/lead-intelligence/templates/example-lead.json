@@ -1,0 +1,144 @@
+{
+  "_comment": "FICTIONAL example showing a complete record. Not a real company or person. Validate with: python scripts/validate_leads.py templates/example-lead.json --today 2026-12-26",
+  "lead_id": "LEAD-0001",
+  "dedupe_key": "example.com",
+  "company": {
+    "name": "[Company name]",
+    "legal_name": null,
+    "website": "https://www.example.com",
+    "industry": "Healthcare",
+    "business_category": "Multi-specialty outpatient clinic",
+    "description": "Outpatient clinic with family medicine, paediatrics and dental services.",
+    "employee_range": null,
+    "parent_company": null
+  },
+  "locations": [
+    {
+      "country": "United Arab Emirates",
+      "state_emirate": "Dubai",
+      "city": "Dubai",
+      "district": "[District]",
+      "address_original": "[Address as published]",
+      "address_normalized": null,
+      "location_type": "headquarters",
+      "source_ids": ["S1"]
+    },
+    {
+      "country": "United Arab Emirates",
+      "state_emirate": "Sharjah",
+      "city": "Sharjah",
+      "district": null,
+      "address_original": "[Address as published]",
+      "address_normalized": null,
+      "location_type": "branch",
+      "source_ids": ["S1"]
+    }
+  ],
+  "field_provenance": {
+    "company.website": {
+      "value": "https://www.example.com",
+      "source_ids": ["S1"],
+      "verification_status": "source_found",
+      "confidence": "high"
+    }
+  },
+  "contacts": [
+    {
+      "name": "[Named person from team page]",
+      "title_exact": "Clinic Operations Manager",
+      "role_normalized": "operations_manager",
+      "buying_role": "operational_user",
+      "authority_level": "likely",
+      "authority_rationale": "Runs day-to-day clinic operations per team page; budget ownership not established.",
+      "professional_profile_url": null,
+      "business_email": {
+        "value": "operations@example.com",
+        "source_ids": ["S2"],
+        "verification_status": "source_found",
+        "confidence": "medium",
+        "notes": "Published on the official contact page; deliverability not tested."
+      },
+      "business_phone": {
+        "value": "+971 4 000 0000",
+        "source_ids": ["S2"],
+        "verification_status": "source_found",
+        "confidence": "high"
+      },
+      "outreach_permission": "not_reviewed",
+      "last_checked_at": "2026-12-20T10:00:00Z",
+      "source_ids": ["S3"]
+    }
+  ],
+  "service_fit": [
+    {
+      "service": "Healthcare CRM / appointment management",
+      "fit_level": "company_specific",
+      "evidence_label": "verified_fact",
+      "observed_fact": "Website offers an online appointment request form across two branches.",
+      "potential_implication": "Appointment intake across branches may be a workflow worth discussing (hypothesis).",
+      "confidence": "medium",
+      "source_ids": ["S1"]
+    }
+  ],
+  "buying_signals": [
+    {
+      "signal": "expansion",
+      "observed_at": "2026-10-01",
+      "description": "Announced opening of the Sharjah branch.",
+      "source_id": "S4",
+      "confidence": "high",
+      "weight": 20,
+      "decay_factor": 1.0
+    }
+  ],
+  "scores": {
+    "icp_fit": {
+      "total": 85,
+      "breakdown": [
+        {"dimension": "geography", "points": 20, "max": 20, "evidence": "Dubai HQ and Sharjah branch on official site.", "source_ids": ["S1"]},
+        {"dimension": "industry_model", "points": 25, "max": 25, "evidence": "Outpatient clinic, matches healthcare ICP.", "source_ids": ["S1"]},
+        {"dimension": "company_profile", "points": 15, "max": 20, "evidence": "Two branches, several specialties; headcount unknown.", "source_ids": ["S1"]},
+        {"dimension": "service_relevance", "points": 20, "max": 25, "evidence": "Company-specific: online appointment form.", "source_ids": ["S1"]},
+        {"dimension": "commercial_suitability", "points": 5, "max": 10, "evidence": "Funded a second branch in 2026.", "source_ids": ["S4"]}
+      ]
+    },
+    "data_confidence": {
+      "total": 95,
+      "breakdown": [
+        {"dimension": "company_identity", "points": 20, "max": 20, "evidence": "Official website.", "source_ids": ["S1"]},
+        {"dimension": "website_domain", "points": 10, "max": 10, "evidence": "Site resolves and matches entity.", "source_ids": ["S1"]},
+        {"dimension": "location", "points": 15, "max": 15, "evidence": "Official contact page.", "source_ids": ["S2"]},
+        {"dimension": "contact_role", "points": 20, "max": 25, "evidence": "Named on team page; authority likely, not confirmed.", "source_ids": ["S3"]},
+        {"dimension": "email", "points": 15, "max": 15, "evidence": "Published on official contact page.", "source_ids": ["S2"]},
+        {"dimension": "phone", "points": 10, "max": 10, "evidence": "Published business number.", "source_ids": ["S2"]},
+        {"dimension": "freshness", "points": 5, "max": 5, "evidence": "All sources retrieved December 2026.", "source_ids": ["S1", "S2", "S3"]}
+      ]
+    },
+    "buying_signal_strength": {
+      "total": 20,
+      "breakdown": [
+        {"dimension": "expansion", "points": 20, "max": 20, "evidence": "Branch opening announced 2026-10-01 (full weight).", "source_ids": ["S4"]}
+      ]
+    },
+    "unknowns": ["Current scheduling software", "Budget owner", "Employee count"],
+    "score_explanation": "Strong healthcare fit with a company-specific booking workflow and a recent expansion; decision authority not confirmed."
+  },
+  "priority_tier": "A",
+  "score_history": [],
+  "status": "qualified",
+  "recommended_next_action": "Confirm who owns software decisions (owner or medical director) before drafting first-touch email.",
+  "compliance": {
+    "suppression_checked": false,
+    "outreach_approval": "not_reviewed",
+    "jurisdiction": "UAE (mainland)",
+    "notes": "Check UAE PDPL and telemarketing rules before any call."
+  },
+  "sources": [
+    {"source_id": "S1", "source_name": "[Company name] – home and services pages", "source_url": "https://www.example.com/", "retrieved_at": "2026-12-20T09:30:00Z", "source_type": "official", "fields_supported": ["company", "locations", "service_fit"]},
+    {"source_id": "S2", "source_name": "[Company name] – contact page", "source_url": "https://www.example.com/contact", "retrieved_at": "2026-12-20T09:35:00Z", "source_type": "official", "fields_supported": ["locations", "business_email", "business_phone"]},
+    {"source_id": "S3", "source_name": "[Company name] – team page", "source_url": "https://www.example.com/team", "retrieved_at": "2026-12-20T09:40:00Z", "source_type": "official", "fields_supported": ["contacts"]},
+    {"source_id": "S4", "source_name": "[Company name] – news post on Sharjah branch", "source_url": "https://www.example.com/news/sharjah", "retrieved_at": "2026-12-20T09:45:00Z", "source_type": "official", "fields_supported": ["buying_signals"]}
+  ],
+  "last_researched_at": "2026-12-20T10:00:00Z",
+  "notes": null
+}

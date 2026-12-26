@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+*.tmp
+.lock
+lead-data/
+lead-intelligence-data/
+.DS_Store
+exports/
