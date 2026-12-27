@@ -59,9 +59,22 @@ Several modes often run together (for example discover → research → score �
 
 ## Required intake
 
-Ask at most **three** questions, in one message, and only for what is missing: **what** (industry or kind of business, and what you sell them), **where** (country, and city if it matters), **company size** (`micro` / `small` / `mid` / `large` / `any`). Everything else takes a default and is shown as an assumption in the search plan, where the user can change it: quantity 10, roles from `buyer_roles`, sources per `data_mode`, CSV + session report, exclusions and do-not-contact from the repository.
+Collect the brief **before** any research, and never re-ask for anything already in the conversation, the configuration or a saved brief.
 
-Never re-ask for anything already in the conversation, the configuration or a saved brief.
+**Use your tool's question box when it has one** (Claude Code: `AskUserQuestion`; other agents: their ask, choice or form tool). It shows clickable options plus a free-text "Other", so the user answers in seconds and nothing is missed. Only when no such tool exists, ask the same questions as one short numbered message.
+
+Round 1, one call with up to four questions, each with 2 to 4 concrete options built from the request and the configuration (mark your suggested one):
+
+1. **What you sell to them**, only if `seller.services` or the request doesn't already say it.
+2. **Which businesses**: the industry or kind of company, with likely examples.
+3. **Where**: country, plus city or area options.
+4. **Company size**: micro (1 to 9 staff), small (10 to 49), mid (50 to 249), large (250+), any.
+
+If question 1 was not needed, ask instead **how many** leads (5, 10, 20).
+
+Round 2 is the search plan itself: show the filled brief (what, where, size, how many, roles, sources, exclusions, defaults you assumed) and ask with the question box: **Approve plan** / **Change something** (with "Other" for edits, sources to use or skip, companies to exclude). Research starts only after approval.
+
+Defaults, shown in the plan: 10 leads, roles from `buyer_roles`, sources per `data_mode`, CSV plus session report, exclusions and do-not-contact from the repository.
 
 ## Active configuration (edit before use)
 
@@ -127,7 +140,7 @@ Positioning: identify operational or technology fit from evidence; do not assume
 
 ## Default deliverables
 
-**In chat, keep it short:** one line on how many met each tier (and the shortfall, if any), the top 3 leads with one reason and one next step each, the important caveats, and the path to the session report. Everything else goes in the session report and CSV, not the chat. The full set below is what those files hold:
+**In chat, keep it short** (shape in *Output style*): how many met each priority, the top 3 leads, the caveats that matter, and the report. Everything else goes in the session report and CSV. Those files hold:
 
 1. Ranked lead table.
 2. Why each top lead fits, in business terms.
@@ -150,4 +163,4 @@ Mark a lead `approved_for_outreach` only after the user's compliance and approva
 
 ## Output style
 
-Concise and useful; plain business language, no internal labels (`company_specific`, `domain_checked`) in chat. Show evidence and uncertainty clearly. Lead with the strongest prospects, explain relevance in business terms, and give the salesperson one specific next action.
+Everything the user reads (chat, reports, briefs, drafts) follows `references/writing-style.md`: check every fact against the saved records before sending, use everyday words instead of internal labels, and write like a person (answer first, no hype, no dashes, no "Want me to...?" endings). After a search, reply in the short shape given there: counts and shortfall, up to 3 leads to contact first, what's worth knowing, and the report paths. Never state a company, person, number, date or reason that isn't in a saved record with a source.
