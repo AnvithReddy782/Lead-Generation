@@ -223,7 +223,7 @@ ul.clean{list-style:none;margin:0;padding:0}ul.clean li{padding:4px 0;overflow-w
       <label class="field">Data at least <input type="number" id="f-data" min="0" max="100" step="5" inputmode="numeric" placeholder="0–100"></label>
       <label class="check"><input type="checkbox" id="f-named"> Has a named person</label>
       <label class="check"><input type="checkbox" id="f-email"> Has an email</label>
-      <label class="check"><input type="checkbox" id="f-out"> Outside the target city</label>
+      <label class="check"><input type="checkbox" id="f-out"> Not confirmed in the target city</label>
       <input type="hidden" id="f-tier">
     </div>
     <div class="bar-bottom">
@@ -235,7 +235,7 @@ ul.clean{list-style:none;margin:0;padding:0}ul.clean li{padding:4px 0;overflow-w
   <section class="card list" aria-label="Leads">
     <div class="lhead" aria-hidden="true"><div>Company</div><div>Location</div><div>Priority</div><div>Scores</div><div>Contact</div><div>Next step</div></div>
     <div id="rows" role="list"></div>
-    <div class="empty" id="empty" hidden>No leads match these filters. <button class="link" id="empty-reset">Clear filters</button></div>
+    <div class="empty" id="empty" hidden><span id="empty-text">No leads match these filters.</span> <button class="link" id="empty-reset">Clear filters</button></div>
   </section>
 </main>
 
@@ -355,7 +355,7 @@ function sessionPanel(base) {
     <dl class="facts">
       ${fact('Area', esc(area))}${fact('Industry', esc(t.industry))}${fact('Company size', esc(t.size))}${fact('Wanted', esc(t.count))}
       ${fact('Result', `${how('added')} new · ${how('updated')} updated · ${how('seen')} already known`)}
-      ${out ? fact('Check', `<span class="warn">${out} outside the target city</span>`) : ''}
+      ${out ? fact('Check', `<span class="warn">${out} not confirmed in the target city</span>`) : ''}
     </dl>
     ${srcs.length ? `<div class="chips" aria-label="Sources">${srcs.map(s => { const r = res[s];
       const cls = r && r.state === 'used' ? 'ok' : (r && r.state !== 'skipped') ? 'bad' : '';
@@ -366,7 +366,7 @@ function sessionPanel(base) {
 function chips() {
   const lab = {q: v => `“${v}”`, job: v => v, city: v => v, sort: () => null, tier: v => v === 'review' ? 'Needs your review' : tl(v),
     ind: v => v, status: v => STATUS[v] || human(v), fit: v => `Fit ≥ ${v}`, data: v => `Data ≥ ${v}`,
-    named: () => 'Named person', email: () => 'Has email', out: () => 'Outside target city'};
+    named: () => 'Named person', email: () => 'Has email', out: () => 'Not confirmed in target city'};
   const act = F.filter(k => val(k) && lab[k](val(k)) && !(k === 'job' && D.focus_job && val(k) === D.focus_job));
   $('chips').innerHTML = act.map(k => `<button data-k="${k}" title="Remove filter">${esc(lab[k](val(k)))}</button>`).join('') +
     (act.length > 1 ? '<button class="link" id="clear-all">Clear all</button>' : '');
@@ -381,7 +381,7 @@ function bar(label, v) {
 }
 function row(l) {
   const more = (l.cities || []).length > 1 ? ` +${l.cities.length - 1}` : '';
-  const flags = [l.status === 'needs_human_review' ? 'Needs your review' : '', l.outside_target.length ? 'Outside target city' : '']
+  const flags = [l.status === 'needs_human_review' ? 'Needs your review' : '', l.outside_target.length ? 'Not confirmed in target city' : '']
     .filter(Boolean).map(f => `<span class="warn">${f}</span>`).join('');
   return `<button class="lead t-${esc(l.tier)}" role="listitem" data-id="${esc(l.id)}" aria-label="${esc(l.company)}, ${esc(tl(l.tier))}: open details">
     <div class="c-co"><div class="co">${esc(l.company)}</div>
@@ -403,6 +403,9 @@ function render() {
   tiles(base); sessionPanel(base); chips();
   $('rows').innerHTML = rows.map(row).join('');
   $('empty').hidden = rows.length > 0;
+  const none = !L.length;
+  $('empty-text').textContent = none ? 'No leads saved yet. Ask your agent to find some, for example "find 10 small clinics in Dubai".' : 'No leads match these filters.';
+  $('empty-reset').hidden = none;
   $('count').textContent = rows.length === base.length ? `${rows.length} lead${rows.length === 1 ? '' : 's'}` : `Showing ${rows.length} of ${base.length} leads`;
   $('rows').querySelectorAll('.lead').forEach(b => b.onclick = () => detail(L.find(l => l.id === b.dataset.id), b));
 }
@@ -420,7 +423,7 @@ function detail(l, from) {
     <div class="sub"><span class="badge ${esc(l.tier)}">${esc(tl(l.tier))}</span><span>${esc(STATUS[l.status] || human(l.status))}</span><span>${link(l.website) || 'no website'}</span><span>${esc(l.id)}</span></div>`;
   const sec = (t, body) => body ? `<section class="sec"><h3>${t}</h3>${body}</section>` : '';
   $('detail').innerHTML =
-    sec('Next step', `<p class="callout">${esc(l.next || '—')}</p>${l.outside_target.length ? '<p class="warn">Outside the target city for this session.</p>' : ''}`) +
+    sec('Next step', `<p class="callout">${esc(l.next || '—')}</p>${l.outside_target.length ? '<p class="warn">Not confirmed in the target city for this session.</p>' : ''}`) +
     sec('Why it fits', l.service_fit.map(f => `<p><b>${esc(f.fact)}</b><br>${esc(f.implication)}<br><span class="sub">${f.level === 'company_specific' ? 'Evidence about this company' : 'Typical for this kind of business'}${f.confidence ? ' · ' + esc(f.confidence) + ' confidence' : ''}</span></p>`).join('')) +
     sec('About', (l.description ? `<p>${esc(l.description)}</p>` : '') + (l.size ? `<p class="sub">Size: ${esc(l.size)}</p>` : '') + (l.parent ? `<p class="sub">Parent: ${esc(l.parent)}</p>` : '')) +
     sec('Contacts', l.contacts.map(c => `<div class="person"><b>${esc(c.name || 'General contact')}</b>${c.title ? ' · ' + esc(c.title) : ''}

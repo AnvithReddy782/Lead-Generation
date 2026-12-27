@@ -24,45 +24,28 @@ It runs inside AI agents that support skills, such as Claude Code, Codex, Cursor
 
 ## Set it up with one prompt
 
-Copy the text in the box and paste it into your AI agent. The agent installs the skill, checks that it works, asks you a few questions about your business and then shows you how to use it.
+Paste this into your AI agent (Claude Code, Codex, Cursor and others):
 
 ```text
-Please install and set up the "lead-intelligence" skill for me, then show me how to use it.
+I'd like to try the lead-intelligence skill from https://github.com/AnvithReddy782/Lead-Genaration.
 
-1. Install it. Run:  npx skills add AnvithReddy782/Lead-Genaration
-   When the installer asks which agents to add it to, choose the one I am using now.
-   If npx or Node.js is not available, clone https://github.com/AnvithReddy782/Lead-Genaration
-   and copy the folder skills/lead-intelligence into your skills folder
-   (for Claude Code that is ~/.claude/skills/lead-intelligence).
+First explain in plain words what it does, what I'd get from it, and what installing it
+changes on my computer. Then wait for my OK.
 
-2. Check it works. Confirm Python 3.8 or newer is installed (python --version).
-   If it is missing, tell me how to install it and stop there. Then run, using the
-   full path of the installed skill folder:
-       python <skill-folder>/scripts/validate_leads.py <skill-folder>/templates/example-lead.json
-   It should say "0 error(s)". Tell me in one line whether it passed.
+Once I agree: install it with  npx skills add AnvithReddy782/Lead-Genaration
+(or copy its skills/lead-intelligence folder into your skills folder if npx isn't available),
+check that it works, and follow the skill's own "First use" steps to set it up for my business.
 
-3. Ask me about my business. If you have a question tool (multiple-choice box),
-   use it; otherwise ask in one message:
-   - What is my company called, and what do I sell?
-   - Which countries or cities do I sell in?
-   - Which kinds of businesses are my usual customers? ("not sure" is fine)
-   - What size are they usually? (1-9 staff, 10-49, 50-249, 250+, any)
-   Put my answers into the "Active configuration" block of the installed SKILL.md
-   (seller.company_name, seller.services, markets, target_industries, target_size).
-   Change nothing else, and show me the lines you changed.
-
-4. In plain words and no more than 15 lines, tell me:
-   - what I can ask it to do, with 3 examples that fit my business
-   - what happens during a search (it asks a few questions, shows a plan, waits for my OK)
-   - what I get at the end: a short summary, a report I open in my browser,
-     a spreadsheet, and a dashboard of all my leads
-   - where my leads are saved on this computer
-   - that it never contacts anyone, never uses paid services and never guesses emails
-
-5. Offer to run a first small search (5 leads). Do not start until I say yes.
-
-Do not send any messages, sign up for any service or spend money while doing this.
+Don't run a search, contact anyone, sign up for anything or spend money unless I ask.
 ```
+
+What happens next:
+
+1. The agent explains the skill and waits for your OK.
+2. It installs the skill and runs a quick self-check (it needs Python 3.8 or newer).
+3. It asks four short questions in a question box: your company and what you sell, where you sell, your usual customers, and their size.
+4. It saves your answers, shows you what it changed, and gives three example requests that fit your business.
+5. It asks whether you want a first small search. Nothing runs until you say yes.
 
 In Claude Code you can also type `/lead-intelligence` followed by your request once it is installed.
 
@@ -76,7 +59,7 @@ The installer asks which agents to add it to and copies the skill into each one'
 
 The helper scripts need Python 3.8 or newer and nothing else.
 
-Then open `SKILL.md` in the installed folder, find "Active configuration" and fill in your company name, what you sell and where. The setup prompt above does this for you.
+Then ask your agent to "set up the lead-intelligence skill", or open `SKILL.md` in the installed folder, find "Active configuration" and fill in your company name, what you sell and where.
 
 ## How a search works
 

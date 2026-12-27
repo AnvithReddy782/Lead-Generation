@@ -64,6 +64,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import validate_leads as V  # noqa: E402
 import brief_schedule as S  # noqa: E402
 
+for _s in (sys.stdout, sys.stderr):  # Windows consoles default to a code page that cannot print Arabic or emoji
+    if hasattr(_s, "reconfigure"):
+        _s.reconfigure(encoding="utf-8", errors="replace")
+
 SKILL_MD = Path(__file__).resolve().parent.parent / "SKILL.md"
 
 TRANSITIONS = {
@@ -1289,6 +1293,12 @@ def refresh_reports(repo, job=None, verbose=False):
     rdir = repo.root / "reports"
     write_dashboard(data, rdir / "dashboard.html")
     msg = [f"Dashboard: {rdir / 'dashboard.html'}"]
+    # keep every earlier session report in step too (opt-outs, status changes, updated details)
+    for name in data["jobs"]:
+        if name != job and (rdir / f"{name}.html").exists():
+            rows = [dict(r, session_result=r["sessions"][name]) for r in data["leads"] if name in r["sessions"]]
+            write_dashboard(dict(data, focus_job=name), rdir / f"{name}.html")
+            write_session_csv(rows, rdir / f"{name}.csv")
     if job and job in data["jobs"]:
         rows = [dict(r, session_result=r["sessions"][job]) for r in data["leads"] if job in r["sessions"]]
         write_dashboard(dict(data, focus_job=job), rdir / f"{job}.html")

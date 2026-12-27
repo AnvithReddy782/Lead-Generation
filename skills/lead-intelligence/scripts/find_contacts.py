@@ -29,6 +29,10 @@ import urllib.parse
 import urllib.request
 import urllib.robotparser
 
+for _s in (sys.stdout, sys.stderr):  # Windows consoles default to a code page that cannot print Arabic or emoji
+    if hasattr(_s, "reconfigure"):
+        _s.reconfigure(encoding="utf-8", errors="replace")
+
 UA = "Mozilla/5.0 (compatible; lead-research-contact-check/1.0)"
 CONTACT_WORDS = re.compile(r"\b(contact|contacts|contact-?us|about|about-?us|who-we-are|reach-us|get-in-touch|locations?|branches|showrooms?|offices|imprint|impressum|enquir\w*|inquir\w*)\b", re.I)
 

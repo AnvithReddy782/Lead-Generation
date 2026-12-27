@@ -19,6 +19,10 @@ import sys
 from datetime import date, datetime, timezone
 from pathlib import Path
 
+for _s in (sys.stdout, sys.stderr):  # Windows consoles default to a code page that cannot print Arabic or emoji
+    if hasattr(_s, "reconfigure"):
+        _s.reconfigure(encoding="utf-8", errors="replace")
+
 STATUS = {"discovered", "company_researched", "contact_identified", "enrichment_pending",
           "contact_data_checked", "research_queue", "qualified", "needs_human_review",
           "approved_for_outreach", "contacted", "responded", "disqualified", "suppressed"}

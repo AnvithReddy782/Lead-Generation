@@ -28,6 +28,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import validate_leads as V  # noqa: E402
 
+for _s in (sys.stdout, sys.stderr):  # Windows consoles default to a code page that cannot print Arabic or emoji
+    if hasattr(_s, "reconfigure"):
+        _s.reconfigure(encoding="utf-8", errors="replace")
+
 SKILL_MD = Path(__file__).resolve().parent.parent / "SKILL.md"
 BANDS = ["micro", "small", "mid", "large"]
 LOC_TYPES = {"headquarters", "registered_office", "branch", "operating_location", "service_area"}
