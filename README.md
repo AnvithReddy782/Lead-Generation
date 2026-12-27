@@ -42,6 +42,7 @@ Run from anywhere with the full path to the installed skill folder:
 ```
 python <skill-folder>/scripts/lead_repo.py --help            # repository and job state
 python <skill-folder>/scripts/validate_leads.py leads.json    # check records; --hints for upgrade tips
+python <skill-folder>/scripts/find_contacts.py company.com --country-code 971   # emails/phones the company publishes
 python <skill-folder>/scripts/check_email_domain.py leads.json --update   # free format + MX check
 ```
 
@@ -56,6 +57,20 @@ skills/lead-intelligence/   the skill (this is what gets installed)
   scripts/                  validator, repository/state handler, email-domain check
 evals/lead-intelligence/    test tasks for changing the skill (not installed)
 ```
+
+## Reports and dashboard
+
+Every research run is saved as a session. After each run the skill writes, in the data folder (`~/lead-intelligence-data/reports/`):
+
+- `<session>.html` – that run's leads only, with brief, targets, which requested sources worked, and new vs. already-known leads
+- `<session>.csv` – the same leads as a spreadsheet
+- `dashboard.html` – every lead, filterable by session, tier, status, city, industry, score, named contact and email, with search, sorting, a detail panel with sources, and CSV download of the filtered rows
+
+They rebuild automatically after each merge, status change or opt-out. Open them in any browser; no server or internet needed.
+
+## Scheduled runs
+
+Ask your agent, e.g. "every Monday at 9 find 10 more like this, Dubai only, and tell me". It saves a standing brief you approve once, schedules it with your tool's scheduler, and each run refreshes old leads, finds new ones inside the brief, writes a session report and notifies you. It never contacts prospects. See `skills/lead-intelligence/workflows/scheduled-runs.md`.
 
 ## Limits
 

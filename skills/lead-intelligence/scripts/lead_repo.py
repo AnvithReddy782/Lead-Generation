@@ -28,9 +28,19 @@ Commands
   list   [--tier A,B] [--status S,...]   short table
   export --out FILE [--format csv|json] [--tier ..] [--status ..] [--outreach-ready]
   stats                                  counts by tier and status
-  job start NAME --brief TEXT            create a job with the standard steps
+  job start NAME --brief TEXT [targets] create a job with the standard steps
+            [--from-brief B]             ...or copy a saved standing brief (plan counts as approved)
+  job set   NAME [targets]               change a job's targets
+            targets: --country --city --industry --size --count N --sources "a.com,b.com"
+  job source NAME SOURCE STATE [--note]  record what a requested source gave: used|blocked|no_results|skipped
   job step  NAME STEP STATE [--note T]   STATE: pending|in_progress|awaiting_approval|done|blocked|skipped
   job show  NAME | job list | job resume NAME
+  brief save NAME --brief TEXT [targets] [--schedule TEXT]
+                                         store a standing brief the user approved, for scheduled runs
+  brief list | brief show NAME
+  report [--job NAME]                    rebuild reports/dashboard.html (all leads, filters);
+                                         with --job also reports/<job>.html and reports/<job>.csv
+                                         (runs automatically after merge, status and suppress)
 """
 import argparse
 import copy
@@ -332,10 +342,15 @@ def merge_contacts(old_contacts, new_contacts, sources_by_id, notes):
     result = [copy.deepcopy(c) for c in old_contacts]
     for nc in new_contacts:
         nname, nemail = contact_key(nc)
+        nphone = norm_phone((nc.get("business_phone") or {}).get("value"))
         match = None
         for oc in result:
             oname, oemail = contact_key(oc)
-            if (nname and nname == oname) or (nemail and nemail == oemail):
+            ophone = norm_phone((oc.get("business_phone") or {}).get("value"))
+            if (nname and nname == oname) or (nemail and nemail == oemail) \
+                    or (not nname and not oname and nphone and nphone == ophone) \
+                    or (not (nname or nemail or nphone or oname or oemail or ophone)
+                        and nc.get("role_normalized") == oc.get("role_normalized")):
                 match = oc
                 break
         if match is None:
@@ -501,6 +516,8 @@ def cmd_merge(repo, args):
             if merged == stored:
                 summary["unchanged"] += 1
                 print(f"SAME     {stored['lead_id']} {key}")
+                if args.job:
+                    repo.log("seen", stored["lead_id"], args.job, key=key)
                 continue
             master["leads"][key] = merged
             summary["updated"] += 1
@@ -515,6 +532,7 @@ def cmd_merge(repo, args):
     print("\nSummary:", ", ".join(f"{k}={v}" for k, v in summary.items()))
     if args.job:
         job_note(repo, args.job, "repo_merge", "done", json.dumps(summary))
+    refresh_reports(repo, args.job)
 
 
 def find_lead(master, lead_id=None, domain=None):
@@ -758,16 +776,48 @@ def cmd_job(repo, args):
         if SKILL_MD.exists():
             m = re.search(r"^data_mode:\s*(\w+)", SKILL_MD.read_text(encoding="utf-8"), re.M)
             cfg_mode = m.group(1) if m else cfg_mode
-        job = {"name": args.name, "brief": args.brief, "data_mode": cfg_mode, "state": "open",
-               "created_at": now_iso(), "updated_at": now_iso(),
+        standing = None
+        if args.from_brief:
+            standing = read_json(brief_path(repo, args.from_brief), None)
+            if standing is None:
+                die(f"no standing brief {args.from_brief!r}; see `brief list`")
+        brief = args.brief or (standing or {}).get("brief")
+        if not brief:
+            die("give --brief TEXT or --from-brief NAME")
+        targets = dict((standing or {}).get("targets") or {})
+        targets.update(targets_from_args(args))
+        job = {"name": args.name, "brief": brief, "targets": targets, "data_mode": cfg_mode, "state": "open",
+               "created_at": now_iso(), "updated_at": now_iso(), "source_results": {},
                "steps": [{"step": s, "state": "pending", "at": None} for s in JOB_STEPS]}
+        if standing:
+            job["standing_brief"] = args.from_brief
+            for s in job["steps"][:2]:
+                s.update({"state": "done", "at": now_iso(),
+                          "note": f"standing brief {args.from_brief} approved {standing.get('approved_at', '')[:10]}"})
         write_json(path, job)
-        repo.log("job_start", None, args.name, brief=args.brief)
-        print(f"Job {args.name} started. Steps: {', '.join(JOB_STEPS)}")
+        repo.log("job_start", None, args.name, brief=brief, targets=targets, standing_brief=args.from_brief)
+        print(f"Job {args.name} started. Targets: {fmt_targets(targets)}")
+        print(f"Steps: {', '.join(JOB_STEPS)}" + ("  (intake and plan approval done by the standing brief)" if standing else ""))
         return
     if not path.exists():
         die(f"no job {args.name}")
     job = read_json(path, {})
+    if args.job_cmd == "set":
+        job.setdefault("targets", {}).update(targets_from_args(args))
+        job["updated_at"] = now_iso()
+        write_json(path, job)
+        repo.log("job_set", None, args.name, targets=job["targets"])
+        print(f"{args.name} targets: {fmt_targets(job['targets'])}")
+        return
+    if args.job_cmd == "source":
+        if args.state not in SOURCE_STATES:
+            die(f"unknown source state {args.state!r}; use one of: {', '.join(sorted(SOURCE_STATES))}")
+        job.setdefault("source_results", {})[args.source] = {"state": args.state, "note": args.note, "at": now_iso()}
+        job["updated_at"] = now_iso()
+        write_json(path, job)
+        repo.log("job_source", None, args.name, source=args.source, state=args.state, note=args.note)
+        print(f"{args.name}: source {args.source} -> {args.state}")
+        return
     if args.job_cmd == "step":
         if args.step not in JOB_STEPS:
             die(f"unknown step {args.step!r}; steps: {', '.join(JOB_STEPS)}")
@@ -781,6 +831,12 @@ def cmd_job(repo, args):
     if args.job_cmd in {"show", "resume"}:
         print(f"Job {job['name']} ({job['state']}), data_mode {job.get('data_mode')}, created {job['created_at'][:16]}")
         print(f"Brief: {job.get('brief')}")
+        print(f"Targets: {fmt_targets(job.get('targets') or {})}")
+        wanted = (job.get("targets") or {}).get("sources") or []
+        done = job.get("source_results") or {}
+        for src in list(wanted) + [s for s in done if s not in wanted]:
+            r = done.get(src) or {"state": "not recorded"}
+            print(f"  source {src:<35} {r['state']:<12} {(r.get('note') or '')[:60]}")
         for s in job["steps"]:
             mark = {"done": "x", "skipped": "-", "in_progress": ">", "awaiting_approval": "?", "blocked": "!"}.get(s["state"], " ")
             print(f"  [{mark}] {s['step']:<22} {s['state']:<18} {(s.get('note') or '')[:80]}")
@@ -794,6 +850,218 @@ def cmd_job(repo, args):
                 print(f"\nBlocked at {cur['step']}: {cur.get('note')}. Resolve this first.")
             else:
                 print(f"\nResume at: {cur['step']}")
+
+SOURCE_STATES = {"used", "blocked", "no_results", "skipped"}
+TARGET_FIELDS = ("country", "city", "industry", "size", "count", "sources")
+
+
+def targets_from_args(args):
+    out = {}
+    for f in TARGET_FIELDS:
+        v = getattr(args, f, None)
+        if v is None:
+            continue
+        if f == "sources":
+            v = [s.strip() for s in v.split(",") if s.strip()]
+        out[f] = v
+    return out
+
+
+def fmt_targets(t):
+    return ", ".join(f"{k}={','.join(v) if isinstance(v, list) else v}" for k, v in t.items() if v) or "none set"
+
+
+def add_target_args(p):
+    p.add_argument("--country")
+    p.add_argument("--city", help="city or emirate to stay inside; leads elsewhere are flagged in reports")
+    p.add_argument("--industry")
+    p.add_argument("--size", choices=["micro", "small", "mid", "large", "any"],
+                   help="target company size band (see references/lead-quality-framework.md)")
+    p.add_argument("--count", type=int, help="how many qualified leads are wanted")
+    p.add_argument("--sources", help='comma-separated sites the user wants searched, e.g. "dubaichamber.com,yellowpages-uae.com"')
+
+
+# ---------------------------------------------------------------- standing briefs
+def brief_path(repo, name):
+    if not re.fullmatch(r"[A-Za-z0-9._-]+", name):
+        die("brief names may use letters, digits, dot, dash and underscore only")
+    return repo.root / "briefs" / f"{name}.json"
+
+
+def cmd_brief(repo, args):
+    repo.require()
+    (repo.root / "briefs").mkdir(exist_ok=True)
+    if args.brief_cmd == "list":
+        for p in sorted((repo.root / "briefs").glob("*.json")):
+            b = read_json(p, {})
+            print(f"{p.stem:<28} {b.get('schedule') or 'no schedule':<26} {fmt_targets(b.get('targets') or {})}")
+        return
+    path = brief_path(repo, args.name)
+    if args.brief_cmd == "show":
+        if not path.exists():
+            die(f"no standing brief {args.name}")
+        print(json.dumps(read_json(path, {}), indent=2, ensure_ascii=False))
+        return
+    b = read_json(path, {})
+    b.update({"name": args.name, "brief": args.brief, "targets": targets_from_args(args),
+              "schedule": args.schedule or b.get("schedule"), "approved_at": now_iso(),
+              "rules": "find, score, save and report only; never contact prospects; no paid calls; "
+                       "stay inside targets; stop and report if blocked"})
+    write_json(path, b)
+    repo.log("brief_saved", None, None, brief=args.name, targets=b["targets"], schedule=b["schedule"])
+    print(f"Saved standing brief {args.name}: {fmt_targets(b['targets'])}")
+    print(f"Start a run with: job start {args.name}-<date> --from-brief {args.name}")
+
+
+# ---------------------------------------------------------------- reports and dashboard
+def lead_jobs(repo):
+    """lead_id -> {job: how} from the event history (added / updated / seen)."""
+    out = {}
+    if not repo.events_path.exists():
+        return out
+    for line in repo.events_path.read_text(encoding="utf-8").splitlines():
+        try:
+            e = json.loads(line)
+        except ValueError:
+            continue
+        if e.get("job") and e.get("lead_id") and e.get("action") in {"added", "updated", "seen"}:
+            out.setdefault(e["lead_id"], {}).setdefault(e["job"], e["action"])
+    return out
+
+
+def clean_city(loc):
+    """City for filters: the city field if it is a plain name, else the state/emirate."""
+    c = (loc.get("city") or "").strip()
+    if c and c.lower() != "unknown" and len(c) <= 30 and not re.search(r"[\d(),;\-\u2013\u2014\ufffd]", c):
+        return c
+    s = (loc.get("state_emirate") or "").strip()
+    return s if s and s.lower() != "unknown" else None
+
+
+def lead_row(lead, jobs, job_targets):
+    comp = lead.get("company") or {}
+    locs = lead.get("locations") or []
+    sc = lead.get("scores") or {}
+    srcs = {s.get("source_id"): s for s in lead.get("sources") or []}
+    def src_url(s):
+        sid = s.get("source_id") or (s.get("source_ids") or [None])[0]
+        return (srcs.get(sid) or {}).get("source_url")
+    contacts = []
+    for c in lead.get("contacts") or []:
+        e, p = c.get("business_email") or {}, c.get("business_phone") or {}
+        contacts.append({"name": c.get("name"), "title": c.get("title_exact"), "type": c.get("role_normalized"),
+                         "authority": c.get("authority_level"), "email": e.get("value"),
+                         "email_status": e.get("verification_status"), "phone": p.get("value"),
+                         "phone_status": p.get("verification_status"),
+                         "permission": c.get("outreach_permission")})
+    named = [c for c in contacts if c["name"]]
+    best = named[0] if named else (contacts[0] if contacts else {})
+    places = " ".join(" ".join(str(l.get(k) or "") for k in ("city", "state_emirate", "address_original"))
+                      for l in locs).lower()
+    outside = [j for j in jobs if (job_targets.get(j) or {}).get("city")
+               and job_targets[j]["city"].lower() not in places]
+    def dims(score):
+        b = (score or {}).get("breakdown") or []
+        if isinstance(b, dict):
+            b = [dict(v, dimension=k) for k, v in b.items() if isinstance(v, dict)]
+        return [{"dim": d.get("dimension"), "points": d.get("points"), "max": d.get("max"),
+                 "evidence": d.get("evidence")} for d in b]
+    return {
+        "id": lead.get("lead_id"), "key": lead.get("dedupe_key"), "company": comp.get("name"),
+        "website": comp.get("website"), "industry": comp.get("industry"), "size": comp.get("employee_range"), "category": comp.get("business_category"),
+        "description": comp.get("description"), "parent": comp.get("parent_company"),
+        "city": clean_city(locs[0]) if locs else None,
+        "cities": sorted({c for c in (clean_city(l) for l in locs) if c}),
+        "country": locs[0].get("country") if locs else None,
+        "locations": [", ".join(str(l.get(k)) for k in ("address_original", "city", "state_emirate") if l.get(k))
+                      for l in locs],
+        "tier": lead.get("priority_tier"), "status": lead.get("status"),
+        "fit": (sc.get("icp_fit") or {}).get("total"), "data": (sc.get("data_confidence") or {}).get("total"),
+        "signals": (sc.get("buying_signal_strength") or {}).get("total"),
+        "fit_dims": dims(sc.get("icp_fit")), "data_dims": dims(sc.get("data_confidence")),
+        "why": (lead.get("service_fit") or [{}])[0].get("potential_implication"),
+        "service_fit": [{"fact": f.get("observed_fact"), "implication": f.get("potential_implication"),
+                         "level": f.get("fit_level"), "confidence": f.get("confidence"), "service": f.get("service")}
+                        for f in lead.get("service_fit") or []],
+        "signal_list": [{"type": s.get("signal") or s.get("signal_type"), "summary": s.get("description"),
+                         "date": s.get("observed_at"), "url": src_url(s)}
+                        for s in lead.get("buying_signals") or []],
+        "contact": best.get("name") or ("general contact" if best else None), "contact_title": best.get("title"),
+        "email": next((c["email"] for c in contacts if c["email"]), None),
+        "phone": next((c["phone"] for c in contacts if c["phone"]), None),
+        "contacts": contacts, "has_named": bool(named),
+        "next": lead.get("recommended_next_action"), "notes": lead.get("notes"),
+        "unknowns": lead.get("unknowns") or [],
+        "sources": [{"id": s.get("source_id"), "name": s.get("source_name"), "url": s.get("source_url"),
+                     "type": s.get("source_type"), "date": s.get("retrieved_at")} for s in lead.get("sources") or []],
+        "researched": (lead.get("last_researched_at") or "")[:10],
+        "sessions": jobs, "outside_target": outside,
+        "history": [{"at": (h.get("at") or "")[:10], "tier": h.get("priority_tier"),
+                     "fit": h.get("icp_fit"), "data": h.get("data_confidence")} for h in lead.get("score_history") or []],
+    }
+
+
+def build_report_data(repo, focus_job=None):
+    master, supp = repo.load()
+    jobs = {}
+    if repo.jobs.exists():
+        for p in sorted(repo.jobs.glob("*.json")):
+            j = read_json(p, {})
+            jobs[p.stem] = {"name": p.stem, "brief": j.get("brief"), "targets": j.get("targets") or {},
+                            "state": j.get("state"), "created": (j.get("created_at") or "")[:10],
+                            "updated": (j.get("updated_at") or "")[:16].replace("T", " "),
+                            "standing_brief": j.get("standing_brief"),
+                            "sources": j.get("source_results") or {},
+                            "steps": [{"step": s["step"], "state": s["state"], "note": s.get("note")}
+                                      for s in j.get("steps") or []]}
+    membership = lead_jobs(repo)
+    targets = {k: v["targets"] for k, v in jobs.items()}
+    leads = [lead_row(l, membership.get(l.get("lead_id"), {}), targets) for l in master["leads"].values()
+             if l.get("status") != "suppressed" and not suppressed_match(l, supp)]
+    leads.sort(key=lambda r: ({"A": 0, "B": 1}.get(r["tier"], 2), -(r["fit"] or 0) - (r["data"] or 0)))
+    return {"generated_at": now_iso(), "focus_job": focus_job, "jobs": jobs, "leads": leads,
+            "suppressed_count": len(supp["entries"])}
+
+
+def write_dashboard(data, out):
+    tpl = (SKILL_MD.parent / "templates" / "dashboard.html").read_text(encoding="utf-8")
+    blob = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    tmp = out.with_suffix(".tmp")
+    tmp.write_text(tpl.replace("__LEAD_DATA__", blob), encoding="utf-8")
+    os.replace(tmp, out)
+
+
+def write_session_csv(rows, out):
+    cols = ["id", "company", "website", "city", "tier", "status", "fit", "data", "signals", "contact",
+            "contact_title", "email", "phone", "next", "session_result", "outside_target_area"]
+    with out.open("w", newline="", encoding="utf-8-sig") as fh:
+        w = csv.DictWriter(fh, fieldnames=cols, extrasaction="ignore")
+        w.writeheader()
+        for r in rows:
+            w.writerow(dict(r, session_result=r["session_result"], outside_target_area="yes" if r["outside_target"] else ""))
+
+
+def refresh_reports(repo, job=None, verbose=False):
+    if not (SKILL_MD.parent / "templates" / "dashboard.html").exists() or not repo.master_path.exists():
+        return
+    data = build_report_data(repo)
+    rdir = repo.root / "reports"
+    write_dashboard(data, rdir / "dashboard.html")
+    msg = [f"Dashboard: {rdir / 'dashboard.html'}"]
+    if job and job in data["jobs"]:
+        rows = [dict(r, session_result=r["sessions"][job]) for r in data["leads"] if job in r["sessions"]]
+        write_dashboard(dict(data, focus_job=job), rdir / f"{job}.html")
+        write_session_csv(rows, rdir / f"{job}.csv")
+        msg += [f"Session report: {rdir / (job + '.html')}", f"Session CSV: {rdir / (job + '.csv')} ({len(rows)} lead(s))"]
+    print("\n".join(msg) if verbose or job else msg[0])
+
+
+def cmd_report(repo, args):
+    repo.require()
+    if args.job and not job_path(repo, args.job).exists():
+        die(f"no job {args.job}")
+    refresh_reports(repo, args.job, verbose=True)
 
 
 # ---------------------------------------------------------------- main
@@ -842,7 +1110,17 @@ def main():
     jsub = p.add_subparsers(dest="job_cmd", required=True)
     q = jsub.add_parser("start", parents=[common])
     q.add_argument("name")
-    q.add_argument("--brief", required=True)
+    q.add_argument("--brief")
+    q.add_argument("--from-brief", help="start from a saved standing brief")
+    add_target_args(q)
+    q = jsub.add_parser("set", parents=[common])
+    q.add_argument("name")
+    add_target_args(q)
+    q = jsub.add_parser("source", parents=[common])
+    q.add_argument("name")
+    q.add_argument("source")
+    q.add_argument("state")
+    q.add_argument("--note")
     q = jsub.add_parser("step", parents=[common])
     q.add_argument("name")
     q.add_argument("step")
@@ -852,12 +1130,25 @@ def main():
         q = jsub.add_parser(n, parents=[common])
         q.add_argument("name")
     jsub.add_parser("list", parents=[common])
+    p = sub.add_parser("brief", parents=[common])
+    bsub = p.add_subparsers(dest="brief_cmd", required=True)
+    q = bsub.add_parser("save", parents=[common])
+    q.add_argument("name")
+    q.add_argument("--brief", required=True)
+    q.add_argument("--schedule", help='plain words, e.g. "Mondays 09:00"')
+    add_target_args(q)
+    bsub.add_parser("list", parents=[common])
+    q = bsub.add_parser("show", parents=[common])
+    q.add_argument("name")
+    p = sub.add_parser("report", parents=[common])
 
     args = ap.parse_args()
     repo = Repo(data_dir(args.data))
     {"init": cmd_init, "check": cmd_check, "merge": cmd_merge, "status": cmd_status, "suppress": cmd_suppress,
      "unsuppress": cmd_unsuppress, "stale": cmd_stale, "show": cmd_show, "list": cmd_list, "export": cmd_export,
-     "stats": cmd_stats, "job": cmd_job}[args.cmd](repo, args)
+     "stats": cmd_stats, "job": cmd_job, "brief": cmd_brief, "report": cmd_report}[args.cmd](repo, args)
+    if args.cmd in {"status", "suppress", "unsuppress"}:
+        refresh_reports(repo, getattr(args, "job", None))
 
 
 if __name__ == "__main__":

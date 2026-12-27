@@ -1,6 +1,6 @@
 # Industry Profiles and Service Fit
 
-Customize these profiles to the seller's actual offerings before prospecting.
+The skill works for any industry. The profiles below are worked examples. For an industry with no profile here, draft one with the **Industry profile record** at the end of this file as part of the search plan, show it to the user with the plan, and use it for scoring. Do not force a company into a listed industry. Pick target industries from the offering and the user's request, never only from the examples in this file or the `target_industries` setting.
 
 ## Healthcare
 Potential offerings: clinic/hospital CRM, appointment management, patient workflows, healthcare applications, integrations, automation.

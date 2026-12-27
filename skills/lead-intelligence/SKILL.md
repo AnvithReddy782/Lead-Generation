@@ -25,12 +25,15 @@ Read only what the current task needs. Always read `references/vocabulary.md` be
 | **Decision-maker discovery** | `workflows/decision-maker-discovery.md` | `references/industry-profiles.md`, `references/source-directory.md` |
 | **Enrich** / **Verify** fields | `workflows/lead-enrichment.md` | `references/data-verification.md`, `references/source-directory.md` |
 | **Every research job: repository and job state** (start, resume, check before research, merge after) | `workflows/repo-and-state.md` | `scripts/lead_repo.py` |
-| **Free mode** (`data_mode: free`, the default) — any discovery, enrichment or verification | `workflows/free-mode-research.md` | `scripts/check_email_domain.py`, `scripts/validate_leads.py --hints` |
+| **Free mode** (`data_mode: free`, the default) — any discovery, enrichment or verification | `workflows/free-mode-research.md` | `scripts/find_contacts.py`, `scripts/check_email_domain.py`, `scripts/validate_leads.py --hints` |
 | **Score** | `workflows/lead-scoring.md` | `references/lead-quality-framework.md` |
+| **Turn research into lead records** (always; never write the record format by hand) | `scripts/build_record.py --example` | `build_record.py notes.json --out leads.json --size <band>` |
 | **Qualify** | `workflows/lead-qualification.md` | `references/lead-quality-framework.md` |
 | **Export** (CSV/XLSX/JSON/CRM) | `templates/lead-output-schema.json` | then run `scripts/validate_leads.py` |
 | **Audit** an existing list | `workflows/lead-audit.md` | `references/data-verification.md`, `scripts/validate_leads.py` |
 | **Research report** | `templates/research-report-template.md` | — |
+| **Session report / dashboard** (what one run found, or all leads with filters) | `lead_repo.py report [--job NAME]` | opens `reports/<job>.html`, `reports/dashboard.html` in the data folder |
+| **Schedule** repeated runs, or run a standing brief | `workflows/scheduled-runs.md` | `lead_repo.py brief` |
 | **Call prep** | `workflows/call-prep.md` | `references/discovery-conversation.md`, `templates/pre-call-briefing.md` |
 | **Message drafting** | `workflows/message-drafting.md` | `references/message-playbook.md`, `templates/message-templates.md` |
 | **Call debrief** | `workflows/call-debrief.md` | `templates/call-debrief.md` |
@@ -56,19 +59,9 @@ Several modes often run together (for example discover → research → score �
 
 ## Required intake
 
-Before research, identify (or ask for, one concise question at a time) only what is missing:
+Ask at most **three** questions, in one message, and only for what is missing: **what** (industry or kind of business, and what you sell them), **where** (country, and city if it matters), **company size** (`micro` / `small` / `mid` / `large` / `any`). Everything else takes a default and is shown as an assumption in the search plan, where the user can change it: quantity 10, roles from `buyer_roles`, sources per `data_mode`, CSV + session report, exclusions and do-not-contact from the repository.
 
-- Seller, product/service and a short value proposition.
-- Target country and, if relevant, state/emirate, city or radius.
-- Target industries and business categories.
-- Ideal company profile: size, locations, business model, exclusions.
-- Target contact roles.
-- Desired quantity and quality threshold.
-- Permitted sources, available integrations/API credentials, and paid-spend limit.
-- Required fields and export format.
-- Existing customer, competitor, duplicate and do-not-contact lists.
-
-Do not re-ask for anything already in the conversation or configuration. When practical, proceed on clearly stated assumptions.
+Never re-ask for anything already in the conversation, the configuration or a saved brief.
 
 ## Active configuration (edit before use)
 
@@ -86,7 +79,8 @@ seller:
              AI and workflow automation]
   approved_claims_source: null              # path/URL of approved collateral; null = none approved yet
 markets: [UAE, India]                        # expand only when the user asks
-target_industries: [healthcare, accounting/audit, real estate, other plausible fit]
+target_industries: any                      # any industry; set per job. Profiles: references/industry-profiles.md
+target_size: any                             # micro | small | mid | large | any; set per job with --size
 buyer_roles: [owner, founder, CEO, managing director, IT leader, finance leader,
               operations leader, clinic/practice manager, property manager]
 exclusions: []                               # e.g. existing customers, competitors
@@ -118,7 +112,7 @@ Positioning: identify operational or technology fit from evidence; do not assume
 5. **Find decision-makers:** label authority `confirmed` / `likely` / `unknown`.
 6. **Enrich and verify:** field-level provenance and a verification status from `references/vocabulary.md`.
 7. **Score and qualify:** three separate scores, explainable and evidence-linked.
-8. **Quality control** (below), **merge** into the repository, then **deliver**.
+8. **Quality control** (below), **merge** into the repository, then **deliver** this session's results: give the user the session report `reports/<job>.html` and CSV that `merge` writes, not only the overall list. If your tool can show or attach files, show the report; otherwise give its full path (it opens in any browser, offline, no login). Always also give the path of `reports/dashboard.html`, the all-sessions view the user can reopen any time.
 
 ## Quality control before delivery
 
@@ -132,6 +126,8 @@ Positioning: identify operational or technology fit from evidence; do not assume
 - Report source coverage, unknown fields and verification limits.
 
 ## Default deliverables
+
+**In chat, keep it short:** one line on how many met each tier (and the shortfall, if any), the top 3 leads with one reason and one next step each, the important caveats, and the path to the session report. Everything else goes in the session report and CSV, not the chat. The full set below is what those files hold:
 
 1. Ranked lead table.
 2. Why each top lead fits, in business terms.
@@ -154,4 +150,4 @@ Mark a lead `approved_for_outreach` only after the user's compliance and approva
 
 ## Output style
 
-Concise and useful. Show evidence and uncertainty clearly. Lead with the strongest prospects, explain relevance in business terms, and give the salesperson one specific next action.
+Concise and useful; plain business language, no internal labels (`company_specific`, `domain_checked`) in chat. Show evidence and uncertainty clearly. Lead with the strongest prospects, explain relevance in business terms, and give the salesperson one specific next action.

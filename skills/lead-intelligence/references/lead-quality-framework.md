@@ -20,9 +20,23 @@ Each dimension is stored with its points, maximum, evidence and source ids (`sco
 |---|---:|---|
 | Geography (`geography`) | 20 | Operates in the target country/city (official contact page, register). |
 | Industry / business model (`industry_model`) | 25 | Matches the target sector and the use case for the offering. |
-| Company profile (`company_profile`) | 20 | Size, complexity, branch count or operating profile fits the ICP. |
+| Company profile (`company_profile`) | 20 | The company's size band and operating profile match the **target** size band (below). Bigger is not better: a 300-person firm scores low when the target is small businesses. |
 | Service relevance (`service_relevance`) | 25 | See the two levels below. |
-| Commercial suitability (`commercial_suitability`) | 10 | Sourced indicators of ability to procure: branch count, employee range, funding, tenders, published client base. |
+| Commercial suitability (`commercial_suitability`) | 10 | Sourced signs the company is active and can buy at the seller's price point **for its size band**: trading now (recent posts, current listings, active licence), has paying customers, has someone who decides. For small firms, a working website, a current listing and a named owner are enough for full points. |
+
+**Size bands** (set per job with `--size`; `SKILL.md` `target_size` is the default):
+
+| Band | Staff | Typical evidence |
+|---|---|---|
+| `micro` | 1–9 | owner-run, one location, owner named on site or listing |
+| `small` | 10–49 | one or a few locations, small team page |
+| `mid` | 50–249 | several branches, finance or IT roles exist |
+| `large` | 250+ | many branches, group structure |
+| `any` | — | score company_profile on operating profile only |
+
+Score `company_profile`: 20 if evidence places the company in the target band, 10 if one band away or the evidence is indirect (for example office count only), 0 if two bands away or unknown. Large groups and subsidiaries of large groups are outside `micro`/`small`/`mid` targets.
+
+**Small and micro targets:** decisions sit with the owner, so a named owner or founder counts as a relevant contact (`authority_level: likely`) for `contact_role`. Expect fewer public signals; judge them by the same rules rather than lowering thresholds.
 
 **Service relevance has two evidence levels:**
 - **Up to 10 – category-level fit.** The company's *verified* business model inherently involves the workflow the offering serves (for example, a verified multi-doctor clinic schedules patients). Record it as category-level, not as a company-specific need.
@@ -74,6 +88,8 @@ Apply in this order; the first rule that matches wins.
 3. **`A`:** ICP fit ≥ 80 **and** data confidence ≥ 75 **and** a meaningful reason to engage. A meaningful reason is buying-signal strength ≥ 15 **or** service relevance scored at the company-specific level (> 10 points).
 4. **`B`:** ICP fit ≥ 65 **and** data confidence ≥ 60.
 5. **`research_queue`:** everything else, including a strong fit with weak data.
+
+Tier and status are separate: an A or B lead with no named decision-maker (general inbox or switchboard only) keeps its tier but gets status `research_queue` until a person is found; `build_record.py` does this automatically.
 
 A high buying-signal score is never permission to contact. Outreach permission and lawful basis are separate checks (`outreach_permission`, `compliance.outreach_approval`).
 

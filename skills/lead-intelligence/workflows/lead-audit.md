@@ -13,7 +13,7 @@ An existing lead list (CSV, XLSX, JSON or CRM export), the active configuration 
 7. Flag claims with no source (buying signals, authority, verification results).
 8. Match every contact against suppression / opt-out lists; set `outreach_permission` accordingly.
 9. Re-score only where the evidence supports it; never raise a score without new evidence.
-10. If the output is JSON, run `python scripts/validate_leads.py <file>` and include its report.
+10. If the output is JSON, run `python <skill-folder>/scripts/validate_leads.py <file>` and include its report.
 
 ## Output
 1. Audit summary: records reviewed, duplicates, missing required fields, unsupported claims, stale fields, suppressed contacts, vocabulary mappings.

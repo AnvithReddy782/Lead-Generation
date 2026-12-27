@@ -339,9 +339,9 @@ def validate_lead(rep, lead, cfg, today):
 HINT_ACTIONS = {
     "geography": "confirm the operating address on the official contact page",
     "industry_model": "confirm services/business model on the official site",
-    "company_profile": "find branch count or team size on the site or in news",
-    "service_relevance": "look for company-specific evidence (booking form, portal, job ad, stated project)",
-    "commercial_suitability": "find sourced size indicators (branches, employee range, tenders)",
+    "company_profile": "confirm the size band (staff, branches) matches the target size",
+    "service_relevance": "look for evidence about this company itself, not its industry (a job ad, a stated project, a tool or process they describe on their site)",
+    "commercial_suitability": "show the company is active and can buy (current listing, recent posts, named owner)",
     "company_identity": "confirm identity on the official site or a public register",
     "website_domain": "confirm the official website resolves and matches",
     "location": "confirm address on the official contact page",
@@ -382,6 +382,8 @@ def main():
 
     data = json.loads(Path(args.leads).read_text(encoding="utf-8"))
     leads = data.get("leads", [data]) if isinstance(data, dict) else data
+    if isinstance(leads, dict):  # the repository master file: {"leads": {dedupe_key: lead}}
+        leads = list(leads.values())
     cfg = load_config(args.skill)
     today = parse_dt(args.today) if args.today else datetime.now(timezone.utc)
 

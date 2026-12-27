@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Leads</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  --bg:#f5f7fa;--panel:#fff;--ink:#16202b;--ink2:#46525f;--mute:#76828f;--line:#e2e6eb;--soft:#f0f3f6;
+  --accent:#2457c5;--accent-soft:#e9effb;
+  --a:#15704a;--a-soft:#e4f3eb;--b:#2457c5;--b-soft:#e9effb;--q:#87620f;--q-soft:#f7efdb;--r:#a6431d;--r-soft:#fbebe4;
+  --radius:14px;--gap:20px;--shadow:0 1px 2px rgba(16,24,40,.04),0 2px 8px rgba(16,24,40,.04);
+  --on-accent:#fff;
+  --font:'Poppins',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;color-scheme:light}
+body{margin:0;font:400 14px/1.6 var(--font);letter-spacing:.005em;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+.page{width:100%;max-width:1240px;margin:0 auto;padding:28px clamp(12px,3vw,28px) 64px;display:grid;gap:var(--gap)}
+.page>*{min-width:0}
+h1{font-size:clamp(20px,2.6vw,28px);font-weight:600;line-height:1.25;margin:0;letter-spacing:-.02em;overflow-wrap:anywhere}
+h2{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);margin:0}
+.meta{color:var(--mute);font-size:13px;margin-top:4px}
+a{color:var(--accent);text-decoration:none;overflow-wrap:anywhere}a:hover{text-decoration:underline}
+button,input,select{font-family:var(--font)}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);min-width:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:0 14px;height:38px;font-size:13px;font-weight:500;white-space:nowrap}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}.btn.primary:hover{filter:brightness(1.08)}
+.btn:hover{border-color:var(--accent)}
+.link{border:0;background:none;color:var(--accent);padding:0;font-size:13px}
+.sub{color:var(--mute);font-size:12px}
+.warn{color:var(--r);font-size:12px}
+input,select{font:inherit;font-size:13px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:0 12px;height:38px;width:100%;min-width:0}
+input[type=checkbox]{width:16px;height:16px;padding:0;accent-color:var(--accent);flex:none}
+
+/* header */
+.head{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+.head>div{min-width:0;flex:1 1 280px}
+.help{padding:14px 18px;font-size:13px;color:var(--ink2)}
+.help dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0}
+.help dt{font-weight:600;color:var(--ink)}.help dd{margin:0}
+.help p{margin:12px 0 0}
+
+/* summary tiles */
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.tile{text-align:left;padding:16px 18px 16px 20px;display:grid;gap:2px;align-content:start;min-width:0;position:relative;overflow:hidden;transition:border-color .12s,box-shadow .12s}
+.tile::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--c)}
+.tile:hover{border-color:var(--accent)}
+.tile[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.tile .n{font-size:32px;font-weight:600;line-height:1.1;color:var(--c)}
+.tile .l{font-weight:600;font-size:14px;margin-top:4px}
+.tile .d{color:var(--mute);font-size:12px}
+.tile.A{--c:var(--a)}.tile.B{--c:var(--b)}.tile.Q{--c:var(--q)}.tile.R{--c:var(--r)}
+
+/* session */
+.session{padding:18px 20px;display:grid;gap:14px}
+.session-top{display:flex;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;align-items:baseline}
+.session .brief{margin:0;color:var(--ink);font-size:15px;font-weight:500}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px 20px;margin:0}
+.facts div{min-width:0}
+.facts{background:var(--soft);border-radius:10px;padding:12px 14px}
+.facts dt{font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}.facts dd{margin:0;font-size:13px;font-weight:500;overflow-wrap:anywhere}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12px;border-radius:999px;padding:2px 10px;background:var(--soft);color:var(--ink2);max-width:100%;overflow-wrap:anywhere}
+.chip.ok{background:var(--a-soft);color:var(--a)}.chip.bad{background:var(--r-soft);color:var(--r)}
+
+/* filters */
+.filters{padding:12px;display:grid;gap:10px;position:sticky;top:8px;z-index:3}
+.frow{display:grid;grid-template-columns:minmax(200px,2.2fr) repeat(3,minmax(130px,1fr)) auto auto;gap:8px;align-items:center}
+.search{position:relative;min-width:0}
+.search input{padding-left:32px}
+.search svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--mute);pointer-events:none}
+.more{display:none;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px 16px;padding-top:10px;border-top:1px solid var(--line)}
+.more.open{display:grid}
+.field{display:grid;gap:4px;font-size:12px;color:var(--mute);min-width:0}
+.check{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--ink2);min-height:36px}
+.bar-bottom{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;min-height:24px}
+.count{color:var(--mute);font-size:13px}
+.active{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.active button[data-k]{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:2px 10px;font-size:12px;color:var(--ink2);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.active button[data-k]::after{content:" ×";color:var(--mute)}
+
+/* lead list: one grid, three layouts */
+.list{overflow:hidden}
+.lhead,.lead{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,.9fr) 120px 150px minmax(0,1.6fr) minmax(0,2fr);gap:14px;padding:12px 16px;align-items:start}
+.lhead{background:var(--soft);border-bottom:1px solid var(--line);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--mute);padding-top:11px;padding-bottom:11px}
+.lead{position:relative;padding-top:16px;padding-bottom:16px;border-bottom:1px solid var(--line);cursor:pointer;text-align:left;width:100%;background:none;border-left:0;border-right:0;border-top:0;color:inherit;font:inherit}
+.lead:last-child{border-bottom:0}
+.lead:hover,.lead:focus-visible{background:var(--soft)}
+.lead::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:0 3px 3px 0;background:var(--tc,transparent)}
+.lead.t-A{--tc:var(--a)}.lead.t-B{--tc:var(--b)}
+.lead>div{min-width:0}
+.co{font-weight:600;font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+.one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;border-radius:999px;padding:3px 11px;white-space:nowrap}
+.badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.badge.A{background:var(--a-soft);color:var(--a)}.badge.B{background:var(--b-soft);color:var(--b)}
+.badge.research_queue,.badge.disqualified{background:var(--q-soft);color:var(--q)}
+.flags{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:2px}
+.scores{display:grid;gap:5px}
+.sc{display:grid;grid-template-columns:46px minmax(0,1fr) 26px;align-items:center;gap:6px;font-size:12px;color:var(--mute)}
+.sc .t{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.sc .t i{display:block;height:100%;background:var(--q);border-radius:3px}.sc.ok .t i{background:var(--b)}.sc.good .t i{background:var(--a)}
+.sc b{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;text-align:right}
+.who{font-weight:500}
+.reach{font-size:12px;color:var(--ink2);overflow-wrap:anywhere;margin-top:4px;display:grid;gap:2px}
+.reach span{display:flex;gap:6px;align-items:baseline;min-width:0}.reach i{font-style:normal;color:var(--mute);flex:none;width:12px}
+.next{font-size:13px;color:var(--ink);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.lbl{display:none;font-size:10.5px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;margin-bottom:2px}
+.empty{padding:48px 20px;text-align:center;color:var(--mute)}
+
+/* tablet: two-row cards */
+@media (max-width:1080px){
+  .frow{grid-template-columns:repeat(3,minmax(0,1fr)) auto auto}
+  .frow .search{grid-column:1/-1}
+  .lhead{display:none}
+  .lead{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);grid-template-areas:"co pri" "sc ct" "nx nx";gap:12px 20px;padding:16px}
+  .c-co{grid-area:co}.c-loc{display:none}.c-pri{grid-area:pri;justify-self:end;text-align:right}
+  .c-sc{grid-area:sc}.c-ct{grid-area:ct}.c-nx{grid-area:nx}
+  .c-pri .loc-inline{display:block}
+  .lbl{display:block}
+  .next{-webkit-line-clamp:3}
+}
+.loc-inline{display:none;color:var(--mute);font-size:12px;margin-top:4px}
+
+/* phone: stacked cards */
+@media (max-width:640px){
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .tile{padding:12px}
+  .tile .n{font-size:24px}
+  .filters{position:static}
+  .frow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .frow .btn{width:100%}
+  .frow #csv{grid-column:1/-1}
+  .lead{grid-template-columns:minmax(0,1fr);grid-template-areas:"co" "pri" "sc" "ct" "nx";gap:10px}
+  .c-pri{justify-self:start;text-align:left;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .c-pri .loc-inline{margin:0}
+  .help dl{grid-template-columns:1fr;gap:2px}.help dd{margin-bottom:8px}
+}
+
+/* detail panel */
+.scrim{position:fixed;inset:0;background:rgba(10,15,20,.38);opacity:0;pointer-events:none;transition:opacity .15s;z-index:9}
+.scrim.open{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;height:100%;width:min(620px,100vw);background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;overflow-x:hidden;transform:translateX(100%);transition:transform .18s ease;z-index:10;visibility:hidden;overscroll-behavior:contain}
+.drawer.open{transform:none;visibility:visible}
+.dh{position:sticky;top:0;background:var(--panel);padding:16px 20px 12px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:start;z-index:1}
+.dh h2{font-size:20px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--ink);margin:0 0 6px;overflow-wrap:anywhere}
+.dh .sub{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.db{padding:4px 20px 32px}
+.sec{padding:16px 0;border-bottom:1px solid var(--line)}
+.sec:last-child{border-bottom:0}
+.sec h3{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);margin:0 0 8px}
+.sec p{margin:0 0 8px;overflow-wrap:anywhere}
+.callout{background:var(--accent-soft);border-left:3px solid var(--accent);border-radius:8px;padding:12px 14px;font-weight:500}
+.person{padding:10px 0;border-top:1px dashed var(--line);overflow-wrap:anywhere}.person:first-child{border-top:0;padding-top:0}
+.line{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.copy{border:1px solid var(--line);background:var(--panel);border-radius:6px;font-size:11px;padding:1px 8px;color:var(--mute)}
+.dims{display:grid;gap:10px}
+.dim{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) 48px;gap:4px 10px;align-items:center;font-size:13px}
+.dim .t{height:6px;border-radius:3px;background:var(--line);overflow:hidden}.dim .t i{display:block;height:100%;background:var(--accent)}
+.dim .n{text-align:right;font-variant-numeric:tabular-nums}
+.dim .ev{grid-column:1/-1;font-size:12px;color:var(--mute);overflow-wrap:anywhere}
+ul.clean{list-style:none;margin:0;padding:0}ul.clean li{padding:4px 0;overflow-wrap:anywhere}
+@media (max-width:640px){.dh{padding:14px 16px 10px}.db{padding:4px 16px 28px}.dim{grid-template-columns:minmax(0,1fr) 44px}.dim .t{grid-column:1/-1;grid-row:2}}
+@media print{.filters,.drawer,.scrim,#help-toggle,.tiles{display:none!important}body{background:#fff}.lead{break-inside:avoid}}
+@media (prefers-reduced-motion:reduce){.drawer,.scrim{transition:none}}
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="head">
+    <div>
+      <h1 id="title">Leads</h1>
+      <div class="meta" id="meta"></div>
+    </div>
+    <button class="btn" id="help-toggle" aria-expanded="false" aria-controls="help">How to read this</button>
+  </header>
+
+  <section class="card help" id="help" hidden aria-label="How to read this page">
+    <dl>
+      <dt>Priority A</dt><dd>Strong match, reliable contact details and a reason to reach out now. Start here.</dd>
+      <dt>Priority B</dt><dd>Good match with usable contact details, but no clear timing reason yet.</dd>
+      <dt>Needs research</dt><dd>Promising, but something important is missing (a contact, a website, proof of fit). Not ready to contact.</dd>
+      <dt>Fit</dt><dd>0–100: how well the company matches who you sell to (area, industry, size, need).</dd>
+      <dt>Data</dt><dd>0–100: how reliable the company and contact details are, and how they were checked.</dd>
+      <dt>Timing</dt><dd>0–100: recent, dated news suggesting now is a good time (new branch, hiring, a project). Older news counts less.</dd>
+    </dl>
+    <p>Click a company for the evidence, contacts and sources behind it. Nobody on this list has been contacted. Press <b>/</b> to search.</p>
+  </section>
+
+  <section class="tiles" id="tiles" aria-label="Summary"></section>
+  <div id="session"></div>
+
+  <section class="card filters" role="search" aria-label="Filters">
+    <div class="frow">
+      <div class="search">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="search" id="f-q" placeholder="Search companies, people, notes" aria-label="Search">
+      </div>
+      <select id="f-job" aria-label="Session"></select>
+      <select id="f-city" aria-label="City"></select>
+      <select id="f-sort" aria-label="Sort by">
+        <option value="">Sort: best first</option>
+        <option value="fit">Sort: fit</option>
+        <option value="data">Sort: data</option>
+        <option value="signals">Sort: timing</option>
+        <option value="company">Sort: name A–Z</option>
+        <option value="researched">Sort: newest research</option>
+      </select>
+      <button class="btn" id="more-toggle" aria-expanded="false" aria-controls="more">More filters</button>
+      <button class="btn primary" id="csv">Download CSV</button>
+    </div>
+    <div class="more" id="more">
+      <label class="field">Industry <select id="f-ind"></select></label>
+      <label class="field">Status <select id="f-status"></select></label>
+      <label class="field">Fit at least <input type="number" id="f-fit" min="0" max="100" step="5" inputmode="numeric" placeholder="0–100"></label>
+      <label class="field">Data at least <input type="number" id="f-data" min="0" max="100" step="5" inputmode="numeric" placeholder="0–100"></label>
+      <label class="check"><input type="checkbox" id="f-named"> Has a named person</label>
+      <label class="check"><input type="checkbox" id="f-email"> Has an email</label>
+      <label class="check"><input type="checkbox" id="f-out"> Outside the target city</label>
+      <input type="hidden" id="f-tier">
+    </div>
+    <div class="bar-bottom">
+      <span class="count" id="count" aria-live="polite"></span>
+      <div class="active" id="chips"></div>
+    </div>
+  </section>
+
+  <section class="card list" aria-label="Leads">
+    <div class="lhead" aria-hidden="true"><div>Company</div><div>Location</div><div>Priority</div><div>Scores</div><div>Contact</div><div>Next step</div></div>
+    <div id="rows" role="list"></div>
+    <div class="empty" id="empty" hidden>No leads match these filters. <button class="link" id="empty-reset">Clear filters</button></div>
+  </section>
+</main>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="d-title" aria-hidden="true">
+  <div class="dh"><div id="d-head"></div><button class="btn" id="close">Close</button></div>
+  <div class="db" id="detail"></div>
+</aside>
+
+<script type="application/json" id="lead-data">__LEAD_DATA__</script>
+<script>
+const D = JSON.parse(document.getElementById('lead-data').textContent);
+const L = D.leads;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl = u => /^https?:\/\//i.test(u || '') ? u : null;
+const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
+const link = (u, t) => safeUrl(u) ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t || host(u))}</a>` : esc(t || '');
+const TIER = {A:'Priority A', B:'Priority B', research_queue:'Needs research', disqualified:'Not a fit'};
+const STATUS = {qualified:'Qualified', research_queue:'Needs research', needs_human_review:'Needs your review',
+  approved_for_outreach:'Approved to contact', contacted:'Contacted', responded:'Responded', disqualified:'Not a fit',
+  discovered:'Found', company_researched:'Researched', contact_identified:'Contact found', enrichment_pending:'Enriching',
+  contact_data_checked:'Contact checked', stale:'Out of date'};
+const HOW = {added:'New', updated:'Updated', seen:'Already known'};
+const SIGNAL = {expansion:'Expansion', relevant_hiring:'Hiring', initiative_partnership:'Project or partnership',
+  stated_problem:'Stated problem', rfp_or_request:'Tender or request', inbound_or_referral:'Enquiry or referral'};
+const VERIF = {source_found:'published', domain_checked:'domain accepts mail', syntax_checked:'format only',
+  deliverability_checked:'mailbox checked', not_checked:'not checked', phone_format_checked:'format only'};
+const human = s => String(s || '').replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
+const tl = t => TIER[t] || human(t) || '—';
+
+/* ---------- controls ---------- */
+const uniq = a => [...new Set(a.filter(Boolean))].sort((x, y) => x.localeCompare(y));
+function fill(sel, all, values, label) {
+  sel.innerHTML = `<option value="">${all}</option>` + values.map(v => `<option value="${esc(v)}">${esc(label ? label(v) : v)}</option>`).join('');
+}
+const jobs = Object.values(D.jobs).sort((a, b) => (b.created || '').localeCompare(a.created || '') || b.name.localeCompare(a.name));
+fill($('f-job'), 'All sessions', jobs.map(j => j.name), n => `${n} · ${D.jobs[n].created}`);
+fill($('f-city'), 'All cities', uniq(L.flatMap(l => l.cities || [])));
+fill($('f-ind'), 'All industries', uniq(L.map(l => l.industry)));
+fill($('f-status'), 'Any status', uniq(L.map(l => l.status)), s => STATUS[s] || human(s));
+if (!jobs.length) $('f-job').hidden = true;
+
+const F = ['q','job','city','sort','tier','ind','status','fit','data','named','email','out'];
+const MORE = ['ind','status','fit','data','named','email','out'];
+const val = k => { const el = $('f-' + k); return el.type === 'checkbox' ? (el.checked ? '1' : '') : el.value; };
+function setVal(k, v) { const el = $('f-' + k); if (el.type === 'checkbox') el.checked = v === '1'; else el.value = v ?? ''; }
+
+function readState() {
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (!location.hash && D.focus_job) h.set('job', D.focus_job);
+  F.forEach(k => setVal(k, h.get(k)));
+  if (MORE.some(k => val(k) && k !== 'tier')) toggleMore(true);
+}
+function writeState() {
+  const h = new URLSearchParams();
+  F.forEach(k => { if (val(k)) h.set(k, val(k)); });
+  const s = h.toString();
+  try { history.replaceState(null, '', s ? '#' + s : location.pathname + location.search); } catch (e) { /* some file:// viewers */ }
+}
+
+const RANK = {A: 3, B: 2, research_queue: 1};
+function filtered() {
+  const q = val('q').trim().toLowerCase();
+  const r = L.filter(l =>
+    (!val('job') || l.sessions[val('job')]) &&
+    (!val('city') || (l.cities || []).includes(val('city'))) &&
+    (!val('tier') || (val('tier') === 'review' ? l.status === 'needs_human_review' : l.tier === val('tier'))) &&
+    (!val('ind') || l.industry === val('ind')) &&
+    (!val('status') || l.status === val('status')) &&
+    (!val('fit') || (l.fit ?? 0) >= +val('fit')) &&
+    (!val('data') || (l.data ?? 0) >= +val('data')) &&
+    (!val('named') || l.has_named) &&
+    (!val('email') || l.email) &&
+    (!val('out') || l.outside_target.length) &&
+    (!q || [l.company, l.website, l.industry, l.category, l.city, l.notes, l.next, l.description,
+            ...l.contacts.map(c => `${c.name || ''} ${c.title || ''} ${c.email || ''}`)].join(' ').toLowerCase().includes(q)));
+  const k = val('sort');
+  const best = (a, b) => (RANK[b.tier] || 0) - (RANK[a.tier] || 0) || (b.fit + b.data) - (a.fit + a.data);
+  const by = {
+    fit: (a, b) => (b.fit ?? -1) - (a.fit ?? -1) || best(a, b),
+    data: (a, b) => (b.data ?? -1) - (a.data ?? -1) || best(a, b),
+    signals: (a, b) => (b.signals ?? -1) - (a.signals ?? -1) || best(a, b),
+    company: (a, b) => String(a.company).localeCompare(String(b.company)),
+    researched: (a, b) => String(b.researched).localeCompare(String(a.researched)) || best(a, b)}[k] || best;
+  return r.sort(by);
+}
+
+/* ---------- render ---------- */
+function tiles(base) {
+  const items = [
+    ['A', 'A', 'Priority A', 'Contact these first', base.filter(l => l.tier === 'A').length],
+    ['B', 'B', 'Priority B', 'Good fit, no timing yet', base.filter(l => l.tier === 'B').length],
+    ['research_queue', 'Q', 'Needs research', 'Missing key facts', base.filter(l => l.tier === 'research_queue').length],
+    ['review', 'R', 'Needs your review', 'Something to confirm', base.filter(l => l.status === 'needs_human_review').length]];
+  $('tiles').innerHTML = items.map(([k, c, lab, d, n]) =>
+    `<button class="card tile ${c}" data-k="${k}" aria-pressed="${val('tier') === k}"><span class="n">${n}</span><span class="l">${lab}</span><span class="d">${d}</span></button>`).join('');
+  $('tiles').querySelectorAll('.tile').forEach(t => t.onclick = () => { setVal('tier', val('tier') === t.dataset.k ? '' : t.dataset.k); render(); });
+}
+
+function sessionPanel(base) {
+  const j = D.jobs[val('job')];
+  if (!j) { $('session').innerHTML = ''; return; }
+  const how = a => base.filter(l => l.sessions[j.name] === a).length;
+  const t = j.targets || {};
+  const area = [t.city, t.country].filter(Boolean).join(', ') || 'No area limit';
+  const wanted = t.sources || [], res = j.sources || {};
+  const srcs = [...wanted, ...Object.keys(res).filter(s => !wanted.includes(s))];
+  const out = base.filter(l => l.outside_target.includes(j.name)).length;
+  const open = j.steps.find(s => s.state !== 'done' && s.state !== 'skipped');
+  const stateLabel = {used: 'used', blocked: 'blocked', no_results: 'nothing found', skipped: 'not searched'};
+  const fact = (k, v) => v ? `<div><dt>${k}</dt><dd>${v}</dd></div>` : '';
+  $('session').innerHTML = `<section class="card session" aria-label="About this session">
+    <div class="session-top"><h2>About this session</h2>
+      <span class="sub">${j.state === 'done' ? 'Finished' : 'In progress: ' + esc(human(open && open.step))} · ${esc(j.updated)}${j.standing_brief ? ' · scheduled brief ' + esc(j.standing_brief) : ''}</span></div>
+    <p class="brief">${esc(j.brief)}</p>
+    <dl class="facts">
+      ${fact('Area', esc(area))}${fact('Industry', esc(t.industry))}${fact('Company size', esc(t.size))}${fact('Wanted', esc(t.count))}
+      ${fact('Result', `${how('added')} new · ${how('updated')} updated · ${how('seen')} already known`)}
+      ${out ? fact('Check', `<span class="warn">${out} outside the target city</span>`) : ''}
+    </dl>
+    ${srcs.length ? `<div class="chips" aria-label="Sources">${srcs.map(s => { const r = res[s];
+      const cls = r && r.state === 'used' ? 'ok' : (r && r.state !== 'skipped') ? 'bad' : '';
+      return `<span class="chip ${cls}" title="${esc(r && r.note || '')}">${esc(s)}: ${esc(r ? stateLabel[r.state] || r.state : 'not recorded')}</span>`; }).join('')}</div>` : ''}
+  </section>`;
+}
+
+function chips() {
+  const lab = {q: v => `“${v}”`, job: v => v, city: v => v, sort: () => null, tier: v => v === 'review' ? 'Needs your review' : tl(v),
+    ind: v => v, status: v => STATUS[v] || human(v), fit: v => `Fit ≥ ${v}`, data: v => `Data ≥ ${v}`,
+    named: () => 'Named person', email: () => 'Has email', out: () => 'Outside target city'};
+  const act = F.filter(k => val(k) && lab[k](val(k)) && !(k === 'job' && D.focus_job && val(k) === D.focus_job));
+  $('chips').innerHTML = act.map(k => `<button data-k="${k}" title="Remove filter">${esc(lab[k](val(k)))}</button>`).join('') +
+    (act.length > 1 ? '<button class="link" id="clear-all">Clear all</button>' : '');
+  $('chips').querySelectorAll('button[data-k]').forEach(b => b.onclick = () => { setVal(b.dataset.k, ''); render(); });
+  const ca = $('clear-all'); if (ca) ca.onclick = reset;
+}
+
+const LEVEL = {Fit: [80, 65], Data: [75, 60], Timing: [15, 1]};
+function bar(label, v) {
+  const [g, o] = LEVEL[label]; const lv = (v || 0) >= g ? 'good' : (v || 0) >= o ? 'ok' : 'low';
+  return `<div class="sc ${lv}" title="${label}: ${v ?? 0} of 100"><span>${label}</span><span class="t"><i style="width:${Math.max(0, Math.min(100, v || 0))}%"></i></span><b>${v ?? '–'}</b></div>`;
+}
+function row(l) {
+  const more = (l.cities || []).length > 1 ? ` +${l.cities.length - 1}` : '';
+  const flags = [l.status === 'needs_human_review' ? 'Needs your review' : '', l.outside_target.length ? 'Outside target city' : '']
+    .filter(Boolean).map(f => `<span class="warn">${f}</span>`).join('');
+  return `<button class="lead t-${esc(l.tier)}" role="listitem" data-id="${esc(l.id)}" aria-label="${esc(l.company)}, ${esc(tl(l.tier))}: open details">
+    <div class="c-co"><div class="co">${esc(l.company)}</div>
+      <div class="sub one" title="${esc(l.industry || '')}">${esc(host(l.website) || 'no website')}${l.industry ? ' · ' + esc(l.industry) : ''}</div>
+      ${flags ? `<div class="flags">${flags}</div>` : ''}</div>
+    <div class="c-loc">${esc(l.city || '—')}<span class="sub">${more}</span></div>
+    <div class="c-pri"><span class="badge ${esc(l.tier)}">${esc(tl(l.tier))}</span><span class="loc-inline">${esc(l.city || '')}${more}</span></div>
+    <div class="c-sc"><span class="lbl">Scores</span><div class="scores">${bar('Fit', l.fit)}${bar('Data', l.data)}${bar('Timing', l.signals)}</div></div>
+    <div class="c-ct"><span class="lbl">Contact</span><div class="who">${esc(l.has_named ? l.contact : 'General contact only')}</div>
+      ${l.has_named && l.contact_title ? `<div class="sub">${esc(l.contact_title)}</div>` : ''}
+      <div class="reach">${l.email ? `<span><i aria-hidden="true">@</i>${esc(l.email)}</span>` : ''}${l.phone ? `<span><i aria-hidden="true">☎</i>${esc(l.phone)}</span>` : ''}${!l.email && !l.phone ? '<span class="warn">No email or phone yet</span>' : ''}</div></div>
+    <div class="c-nx"><span class="lbl">Next step</span><div class="next">${esc(l.next || '—')}</div></div>
+  </button>`;
+}
+function render() {
+  writeState();
+  const base = L.filter(l => !val('job') || l.sessions[val('job')]);
+  const rows = filtered();
+  tiles(base); sessionPanel(base); chips();
+  $('rows').innerHTML = rows.map(row).join('');
+  $('empty').hidden = rows.length > 0;
+  $('count').textContent = rows.length === base.length ? `${rows.length} lead${rows.length === 1 ? '' : 's'}` : `Showing ${rows.length} of ${base.length} leads`;
+  $('rows').querySelectorAll('.lead').forEach(b => b.onclick = () => detail(L.find(l => l.id === b.dataset.id), b));
+}
+
+/* ---------- detail panel ---------- */
+let lastFocus = null;
+function dims(list) {
+  return `<div class="dims">${list.map(d => `<div class="dim"><span>${esc(human(d.dim))}</span><span class="t"><i style="width:${d.max ? Math.round(100 * (d.points || 0) / d.max) : 0}%"></i></span><span class="n">${d.points ?? 0}/${d.max ?? '?'}</span>
+    ${d.evidence ? `<span class="ev">${esc(d.evidence)}</span>` : ''}</div>`).join('')}</div>`;
+}
+const copyBtn = v => v ? `<button class="copy" data-copy="${esc(v)}" aria-label="Copy ${esc(v)}">Copy</button>` : '';
+function detail(l, from) {
+  lastFocus = from || document.activeElement;
+  $('d-head').innerHTML = `<h2 id="d-title">${esc(l.company)}</h2>
+    <div class="sub"><span class="badge ${esc(l.tier)}">${esc(tl(l.tier))}</span><span>${esc(STATUS[l.status] || human(l.status))}</span><span>${link(l.website) || 'no website'}</span><span>${esc(l.id)}</span></div>`;
+  const sec = (t, body) => body ? `<section class="sec"><h3>${t}</h3>${body}</section>` : '';
+  $('detail').innerHTML =
+    sec('Next step', `<p class="callout">${esc(l.next || '—')}</p>${l.outside_target.length ? '<p class="warn">Outside the target city for this session.</p>' : ''}`) +
+    sec('Why it fits', l.service_fit.map(f => `<p><b>${esc(f.fact)}</b><br>${esc(f.implication)}<br><span class="sub">${f.level === 'company_specific' ? 'Evidence about this company' : 'Typical for this kind of business'}${f.confidence ? ' · ' + esc(f.confidence) + ' confidence' : ''}</span></p>`).join('')) +
+    sec('About', (l.description ? `<p>${esc(l.description)}</p>` : '') + (l.size ? `<p class="sub">Size: ${esc(l.size)}</p>` : '') + (l.parent ? `<p class="sub">Parent: ${esc(l.parent)}</p>` : '')) +
+    sec('Contacts', l.contacts.map(c => `<div class="person"><b>${esc(c.name || 'General contact')}</b>${c.title ? ' · ' + esc(c.title) : ''}
+      ${c.name && c.authority ? `<div class="sub">Decision power: ${esc(c.authority)}</div>` : ''}
+      ${c.email ? `<div class="line">${esc(c.email)}${copyBtn(c.email)}<span class="sub">${esc(VERIF[c.email_status] || human(c.email_status))}</span></div>` : ''}
+      ${c.phone ? `<div class="line">${esc(c.phone)}${copyBtn(c.phone)}<span class="sub">${esc(VERIF[c.phone_status] || human(c.phone_status))}</span></div>` : ''}
+      <div class="sub">Permission to contact: ${esc(human(c.permission) || 'Not reviewed')}</div></div>`).join('')) +
+    sec(`Timing signals · ${l.signals ?? 0}`, l.signal_list.length ? '<ul class="clean">' + l.signal_list.map(s =>
+      `<li><b>${esc(SIGNAL[s.type] || human(s.type))}</b> · ${esc(s.date || 'date unknown')}${s.url ? ' · ' + link(s.url, 'source') : ''}<br><span class="sub">${esc(s.summary)}</span></li>`).join('') + '</ul>' : '<p class="sub">No dated news found.</p>') +
+    sec(`Fit score · ${l.fit ?? 0}`, dims(l.fit_dims)) +
+    sec(`Data score · ${l.data ?? 0}`, dims(l.data_dims)) +
+    sec('Still unknown', l.unknowns.length ? '<ul class="clean">' + l.unknowns.map(u => `<li>${esc(u)}</li>`).join('') + '</ul>' : '') +
+    sec('Locations', l.locations.length ? '<ul class="clean">' + l.locations.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>' : '') +
+    sec('Notes', l.notes ? `<p class="sub">${esc(l.notes)}</p>` : '') +
+    sec('Sources', '<ul class="clean">' + l.sources.map(s => `<li>${link(s.url, s.name || host(s.url))} <span class="sub">· ${esc(human(s.type))}${s.date ? ' · ' + esc(s.date.slice(0, 10)) : ''}</span></li>`).join('') + '</ul>') +
+    sec('Sessions', '<ul class="clean">' + (Object.entries(l.sessions).map(([j, h]) => `<li>${esc(j)} · ${esc(HOW[h] || h)}</li>`).join('') || '<li>—</li>') + '</ul>' +
+      (l.history.length ? `<p class="sub">Earlier scores: ${l.history.map(h => `${esc(h.at)} ${esc(tl(h.tier))} (fit ${esc(h.fit)}, data ${esc(h.data)})`).join('; ')}</p>` : ''));
+  $('detail').querySelectorAll('[data-copy]').forEach(b => b.onclick = e => {
+    e.stopPropagation();
+    if (navigator.clipboard) navigator.clipboard.writeText(b.dataset.copy).then(() => { b.textContent = 'Copied'; setTimeout(() => b.textContent = 'Copy', 1200); });
+  });
+  $('drawer').classList.add('open'); $('scrim').classList.add('open'); $('drawer').setAttribute('aria-hidden', 'false');
+  document.body.style.overflow = 'hidden';
+  $('drawer').scrollTop = 0; $('close').focus();
+}
+function closeDrawer() {
+  $('drawer').classList.remove('open'); $('scrim').classList.remove('open'); $('drawer').setAttribute('aria-hidden', 'true');
+  document.body.style.overflow = '';
+  if (lastFocus && lastFocus.focus) lastFocus.focus();
+}
+$('close').onclick = closeDrawer; $('scrim').onclick = closeDrawer;
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && $('drawer').classList.contains('open')) closeDrawer();
+  if (e.key === '/' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); $('f-q').focus(); }
+});
+
+/* ---------- actions ---------- */
+function toggleMore(force) {
+  const open = force ?? !$('more').classList.contains('open');
+  $('more').classList.toggle('open', open); $('more-toggle').setAttribute('aria-expanded', String(open));
+  $('more-toggle').textContent = open ? 'Fewer filters' : 'More filters';
+}
+$('more-toggle').onclick = () => toggleMore();
+$('help-toggle').onclick = () => { const h = $('help'); h.hidden = !h.hidden; $('help-toggle').setAttribute('aria-expanded', String(!h.hidden)); };
+function reset() { F.forEach(k => setVal(k, k === 'job' && D.focus_job ? D.focus_job : '')); render(); }
+$('empty-reset').onclick = reset;
+$('csv').onclick = () => {
+  const cols = [['id','Lead ID'],['company','Company'],['website','Website'],['city','City'],['industry','Industry'],['tier','Priority'],
+    ['status','Status'],['fit','Fit'],['data','Data'],['signals','Timing'],['contact','Contact'],['contact_title','Title'],
+    ['email','Email'],['phone','Phone'],['next','Next step'],['researched','Researched']];
+  const cell = v => { v = String(v ?? ''); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+  const out = l => cols.map(([k]) => cell(k === 'tier' ? tl(l.tier) : k === 'status' ? (STATUS[l.status] || l.status) : l[k]));
+  const csv = '\ufeff' + [cols.map(c => cell(c[1])).join(','), ...filtered().map(l => out(l).join(','))].join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], {type: 'text/csv;charset=utf-8'}));
+  a.download = (val('job') || 'all-leads') + '.csv'; document.body.appendChild(a); a.click(); a.remove();
+};
+let typing;
+$('f-q').addEventListener('input', () => { clearTimeout(typing); typing = setTimeout(render, 120); });
+F.filter(k => k !== 'q').forEach(k => $('f-' + k).addEventListener('change', render));
+
+$('title').textContent = D.focus_job ? `Session: ${D.focus_job}` : 'All leads';
+document.title = $('title').textContent;
+$('meta').textContent = `${L.length} lead${L.length === 1 ? '' : 's'} saved · ${jobs.length} session${jobs.length === 1 ? '' : 's'} · updated ${D.generated_at.replace('T', ' ').slice(0, 16)} UTC` +
+  (D.suppressed_count ? ` · ${D.suppressed_count} do-not-contact entr${D.suppressed_count === 1 ? 'y' : 'ies'} hidden` : '');
+readState(); render();
+</script>
+</body>
+</html>
