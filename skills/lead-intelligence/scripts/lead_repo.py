@@ -35,9 +35,13 @@ Commands
   job source NAME SOURCE STATE [--note]  record what a requested source gave: used|blocked|no_results|skipped
   job step  NAME STEP STATE [--note T]   STATE: pending|in_progress|awaiting_approval|done|blocked|skipped
   job show  NAME | job list | job resume NAME
-  brief save NAME --brief TEXT [targets] [--schedule TEXT]
-                                         store a standing brief the user approved, for scheduled runs
-  brief list | brief show NAME
+  brief save NAME --brief TEXT [targets] --every daily|weekdays|weekly|monthly [--day mon] [--day-of-month N] [--time HH:MM]
+                                         store a standing brief the user approved, with its timing
+  brief setup NAME [--tool T]            how to schedule it in Claude, Codex, Antigravity, Cursor, Windows, cron...
+  brief due                              which briefs are due now (catches up a missed run once)
+  brief start NAME [--now]               begin the due run (job NAME-<date>); does nothing if not due or already run
+  brief finish NAME [--notify]           after merge: close the run, write reports/NAME-digest.md, optional notification
+  brief list | show | history | pause | resume | delete NAME
   report [--job NAME]                    rebuild reports/dashboard.html (all leads, filters);
                                          with --job also reports/<job>.html and reports/<job>.csv
                                          (runs automatically after merge, status and suppress)
@@ -45,18 +49,20 @@ Commands
 import argparse
 import copy
 import csv
+import io
 import json
 import os
 import re
 import shutil
 import sys
 import time
-from contextlib import contextmanager
-from datetime import datetime, timezone
+from contextlib import contextmanager, redirect_stdout
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import validate_leads as V  # noqa: E402
+import brief_schedule as S  # noqa: E402
 
 SKILL_MD = Path(__file__).resolve().parent.parent / "SKILL.md"
 
@@ -888,29 +894,263 @@ def brief_path(repo, name):
     return repo.root / "briefs" / f"{name}.json"
 
 
+def brief_local(iso_utc):
+    """UTC ISO string -> naive local datetime (schedules use the computer's local time)."""
+    if not iso_utc:
+        return None
+    return datetime.fromisoformat(iso_utc.replace("Z", "+00:00")).astimezone().replace(tzinfo=None)
+
+
+def brief_state(b, now):
+    """(state, slot, next) where state is due | running | not_due | paused | manual."""
+    s = b.get("schedule")
+    if not isinstance(s, dict):
+        return "manual", None, None
+    nxt = S.next_slot(s, now)
+    if b.get("paused"):
+        return "paused", None, nxt
+    run = b.get("current_run")
+    if run:
+        started = datetime.fromisoformat(run["started_local"])
+        if now - started < timedelta(hours=6):
+            return "running", datetime.fromisoformat(run["slot"]), nxt
+    slot = S.last_slot(s, now)
+    approved = brief_local(b.get("approved_at"))
+    done = datetime.fromisoformat(b["last_done_slot"]) if b.get("last_done_slot") else None
+    if slot and (approved is None or slot > approved - S.GRACE) and (done is None or slot > done):
+        return "due", slot, nxt
+    return "not_due", slot, nxt
+
+
+def brief_digest(repo, b, job):
+    """Plain-language digest of one run, built only from saved records and the event log."""
+    master = read_json(repo.master_path, {"leads": {}})["leads"]
+    by_id = {l["lead_id"]: l for l in master.values()}
+    added, changed, seen = [], [], 0
+    if repo.events_path.exists():
+        for line in repo.events_path.read_text(encoding="utf-8").splitlines():
+            try:
+                e = json.loads(line)
+            except ValueError:
+                continue
+            if e.get("job") != job["name"]:
+                continue
+            if e.get("action") == "added":
+                added.append(e["lead_id"])
+            elif e.get("action") == "updated" and e.get("tier_from") != e.get("tier_to"):
+                changed.append((e["lead_id"], e.get("tier_from"), e.get("tier_to")))
+            elif e.get("action") == "seen":
+                seen += 1
+    label = {"A": "Priority A", "B": "Priority B", "research_queue": "needs research", "disqualify": "not a fit",
+             "suppress": "do not contact"}
+    count = lambda tier: sum(1 for i in added if by_id.get(i, {}).get("priority_tier") == tier)
+    lines = [f"Scheduled search {b['name']}, run {job['name']}, finished {S.fmt(datetime.now())}", ""]
+    if added:
+        lines.append(f"New leads: {len(added)} ({count('A')} Priority A, {count('B')} Priority B, "
+                     f"{count('research_queue')} need more research).")
+    else:
+        lines.append("No new leads this run.")
+    want = (b.get("targets") or {}).get("count")
+    if want and len(added) < int(want):
+        lines.append(f"The brief asks for {want} per run; only {len(added)} new companies fitted.")
+    top = [by_id[i] for i in added if by_id.get(i, {}).get("priority_tier") in {"A", "B"}
+           and by_id[i].get("status") in {"qualified", "needs_human_review"}]
+    top.sort(key=lambda l: (l.get("priority_tier") != "A", -(l.get("scores", {}).get("icp_fit", {}).get("total") or 0)))
+    if top:
+        lines += ["", "Contact first:"]
+        for l in top[:3]:
+            city = next((x.get("city") for x in l.get("locations", []) if x.get("city")), "")
+            lines.append(f"- {l['company']['name']}{f' ({city})' if city else ''}: {l.get('recommended_next_action') or 'see report'}")
+    if changed:
+        lines += ["", "Changed priority:"]
+        for i, a, z in changed:
+            lines.append(f"- {by_id.get(i, {}).get('company', {}).get('name', i)}: was {label.get(a, a)}, now {label.get(z, z)}")
+    if seen:
+        lines.append(f"Already known and unchanged: {seen}.")
+    bad = {k: v for k, v in (job.get("source_results") or {}).items() if v.get("state") in {"blocked", "no_results"}}
+    if bad:
+        lines += ["", "Sources that didn't work: " + ", ".join(
+            f"{k} ({'blocked' if v['state'] == 'blocked' else 'nothing found'})" for k, v in bad.items())]
+    rdir = repo.root / "reports"
+    lines += ["", "Nobody has been contacted.", "", f"Report: {rdir / (job['name'] + '.html')}",
+              f"All leads: {rdir / 'dashboard.html'}"]
+    return lines, {"added": len(added), "A": count("A"), "B": count("B"), "changed": len(changed), "seen": seen}
+
+
 def cmd_brief(repo, args):
     repo.require()
-    (repo.root / "briefs").mkdir(exist_ok=True)
-    if args.brief_cmd == "list":
-        for p in sorted((repo.root / "briefs").glob("*.json")):
+    bdir = repo.root / "briefs"
+    bdir.mkdir(exist_ok=True)
+    now = datetime.now()
+    if args.brief_cmd in {"list", "due"}:
+        rows = []
+        for p in sorted(bdir.glob("*.json")):
             b = read_json(p, {})
-            print(f"{p.stem:<28} {b.get('schedule') or 'no schedule':<26} {fmt_targets(b.get('targets') or {})}")
+            st, slot, nxt = brief_state(b, now)
+            rows.append((p.stem, st, b, slot, nxt))
+        if args.brief_cmd == "due":
+            due = [r for r in rows if r[1] == "due"]
+            if not due:
+                print("Nothing is due." + "".join(f"\n  {n}: next {S.fmt(x)}" for n, st, b, s, x in rows if st == "not_due"))
+            for n, st, b, slot, nxt in due:
+                print(f"DUE  {n}  (slot {S.fmt(slot)})  run: brief start {n}")
+            for n, st, b, slot, nxt in rows:
+                if st == "running":
+                    print(f"RUNNING  {n}: started {b['current_run']['started_local'][:16]}; resume job {b['current_run']['job']}")
+            return
+        if not rows:
+            print("No standing briefs yet. Save one with: brief save NAME --brief TEXT --every weekly --day mon --time 09:00")
+        for n, st, b, slot, nxt in rows:
+            sched = b["schedule"]["text"] if isinstance(b.get("schedule"), dict) else (b.get("schedule") or "no schedule")
+            fin = (b.get("runs") or [{}])[-1].get("finished_local")
+            last = S.fmt(datetime.fromisoformat(fin)) if fin else "never"
+            print(f"{n:<26} {st:<8} {sched:<32} last run {last:<17} next {S.fmt(nxt) if st not in {'paused', 'manual'} else '-'}")
         return
     path = brief_path(repo, args.name)
-    if args.brief_cmd == "show":
-        if not path.exists():
-            die(f"no standing brief {args.name}")
-        print(json.dumps(read_json(path, {}), indent=2, ensure_ascii=False))
+    if args.brief_cmd == "save":
+        b = read_json(path, {})
+        sched = b.get("schedule") if isinstance(b.get("schedule"), dict) else None
+        if args.every:
+            try:
+                sched = S.make_schedule(args.every, args.day, args.time or "09:00", args.day_of_month)
+            except ValueError as e:
+                die(str(e))
+        elif args.schedule:
+            sched = args.schedule  # plain words only: the user's own scheduler decides; `due` cannot track it
+        b.update({"name": args.name, "brief": args.brief, "targets": targets_from_args(args), "schedule": sched,
+                  "approved_at": now_iso(), "paused": False,
+                  "rules": "find, score, save and report only; never contact prospects; no paid calls; "
+                           "stay inside targets; stop and report if blocked"})
+        b.setdefault("runs", [])
+        write_json(path, b)
+        repo.log("brief_saved", None, None, brief=args.name, targets=b["targets"], schedule=sched)
+        print(f"Saved standing brief {args.name}: {fmt_targets(b['targets'])}")
+        if isinstance(sched, dict):
+            st, slot, nxt = brief_state(b, now)
+            first = f"due now (slot {S.fmt(slot)})" if st == "due" else S.fmt(nxt)
+            print(f"Runs {sched['text']} (computer's local time); first run {first}.")
+            print(f"Next: brief setup {args.name}  (prints how to schedule it in the user's tool)")
+        else:
+            print("No timing given: add --every daily|weekdays|weekly|monthly --time HH:MM so runs can be tracked.")
         return
+    if not path.exists():
+        die(f"no standing brief {args.name}; see `brief list`")
     b = read_json(path, {})
-    b.update({"name": args.name, "brief": args.brief, "targets": targets_from_args(args),
-              "schedule": args.schedule or b.get("schedule"), "approved_at": now_iso(),
-              "rules": "find, score, save and report only; never contact prospects; no paid calls; "
-                       "stay inside targets; stop and report if blocked"})
-    write_json(path, b)
-    repo.log("brief_saved", None, None, brief=args.name, targets=b["targets"], schedule=b["schedule"])
-    print(f"Saved standing brief {args.name}: {fmt_targets(b['targets'])}")
-    print(f"Start a run with: job start {args.name}-<date> --from-brief {args.name}")
+    if args.brief_cmd == "show":
+        st, slot, nxt = brief_state(b, now)
+        print(json.dumps(dict(b, state=st, next_run=S.fmt(nxt)), indent=2, ensure_ascii=False))
+        return
+    if args.brief_cmd == "history":
+        runs = b.get("runs") or []
+        if not runs:
+            print(f"{args.name} has not run yet.")
+        for r in runs:
+            s = r.get("summary") or {}
+            print(f"{S.fmt(datetime.fromisoformat(r.get('finished_local') or r['started_local']))}  {r['job']:<34} new {s.get('added', '-')}"
+                  f"  (A {s.get('A', '-')}, B {s.get('B', '-')})  priority changes {s.get('changed', '-')}")
+        return
+    if args.brief_cmd == "setup":
+        if not isinstance(b.get("schedule"), dict):
+            die(f"{args.name} has no timing; save it again with --every and --time first")
+        print(S.setup_text(args.name, b["schedule"], args.tool))
+        return
+    if args.brief_cmd in {"pause", "resume"}:
+        b["paused"] = args.brief_cmd == "pause"
+        if not b["paused"]:
+            b["approved_at"] = now_iso()  # slots missed while paused are not run on resume
+        write_json(path, b)
+        repo.log(f"brief_{args.brief_cmd}", None, None, brief=args.name)
+        print(f"{args.name} {'paused: scheduled runs will do nothing until you resume it' if b['paused'] else 'resumed'}"
+              + ("" if b["paused"] else f"; next run {S.fmt(S.next_slot(b['schedule'], now)) if isinstance(b.get('schedule'), dict) else '-'}"))
+        return
+    if args.brief_cmd == "delete":
+        dest = repo.root / "backups" / f"brief-{args.name}-{now.strftime('%Y%m%d%H%M%S')}.json"
+        dest.parent.mkdir(exist_ok=True)
+        shutil.move(str(path), dest)
+        repo.log("brief_deleted", None, None, brief=args.name, kept_copy=str(dest))
+        print(f"Deleted standing brief {args.name} (a copy is in {dest}).")
+        print("Also remove its entry from the scheduler that runs it, or that scheduler will keep starting empty runs.")
+        return
+    if args.brief_cmd == "start":
+        st, slot, nxt = brief_state(b, now)
+        if st == "paused":
+            print(f"{args.name} is paused; nothing to do. Next slot after resuming: {S.fmt(nxt)}")
+            return
+        if st == "running":
+            print(f"{args.name} is already running as job {b['current_run']['job']}; continue that job.")
+            return
+        if st == "not_due" and not args.now:
+            print(f"Not due: {args.name} last ran for {S.fmt(slot)}; next run {S.fmt(nxt)}. Nothing to do.")
+            return
+        if st == "manual" and not args.now:
+            # timing kept only by the outside scheduler: run at most once per day
+            ran = [r for r in b.get("runs") or [] if (r.get("finished_local") or "")[:10] == now.date().isoformat()]
+            if ran:
+                print(f"{args.name} already ran today ({ran[-1]['job']}). Nothing to do.")
+                return
+            st, slot = "due", datetime(now.year, now.month, now.day)
+        jname = f"{args.name}-{slot.strftime('%Y-%m-%d')}" + ("" if st == "due" else f"-{now.strftime('%H%M')}")
+        if job_path(repo, jname).exists():
+            j = read_json(job_path(repo, jname), {})
+            if j.get("state") == "done":
+                if st == "due":
+                    b["last_done_slot"] = slot.isoformat(timespec="minutes")  # repair: run finished, brief not updated
+                    write_json(path, b)
+                print(f"Job {jname} already finished for this slot. Nothing to do.")
+                return
+            print(f"Resuming job {jname}.")
+        else:
+            ns = argparse.Namespace(job_cmd="start", name=jname, brief=None, from_brief=args.name,
+                                    **{f: None for f in TARGET_FIELDS})
+            cmd_job(repo, ns)
+        b["current_run"] = {"job": jname, "slot": slot.isoformat(timespec="minutes"),
+                            "started_local": now.isoformat(timespec="minutes")}
+        write_json(path, b)
+        repo.log("brief_run_started", None, jname, brief=args.name, slot=b["current_run"]["slot"])
+        print(f"Run the normal flow inside the brief, merge with --job {jname}, then: brief finish {args.name}")
+        return
+    if args.brief_cmd == "finish":
+        run = b.get("current_run")
+        if not run:
+            die(f"{args.name} has no run in progress; start one with `brief start {args.name}`")
+        jp = job_path(repo, run["job"])
+        job = read_json(jp, {})
+        if not any(s["step"] == "repo_merge" and s["state"] == "done" for s in job.get("steps", [])) and not args.force:
+            die(f"job {run['job']} has no merge yet: run `merge LEADS --job {run['job']}` first "
+                f"(or --force to close a run that found nothing)")
+        for s in job.get("steps", []):
+            if s["state"] not in {"done", "skipped"}:
+                s.update({"state": "done" if s["step"] == "delivered" else "skipped", "at": now_iso()})
+        job["state"], job["updated_at"] = "done", now_iso()
+        write_json(jp, job)
+        lines, summary = brief_digest(repo, b, job)
+        rdir = repo.root / "reports"
+        rdir.mkdir(exist_ok=True)
+        digest = rdir / f"{args.name}-digest.md"
+        earlier = ""
+        if digest.exists():
+            body = digest.read_text(encoding="utf-8").split("\n", 2)[-1]  # drop the title line
+            prev, _, rest = body.partition("\n## Earlier runs\n")
+            earlier = "\n## Earlier runs\n\n" + "\n\n---\n\n".join(x for x in (prev.strip(), rest.strip()) if x)
+        digest.write_text(f"# {args.name}: latest run\n\n" + "\n".join(lines) + "\n" + earlier.rstrip() + "\n",
+                          encoding="utf-8")
+        b.setdefault("runs", []).append(dict(run, finished_local=now.isoformat(timespec="minutes"), summary=summary))
+        b["runs"] = b["runs"][-52:]
+        b["last_done_slot"] = run["slot"]
+        b.pop("current_run", None)
+        write_json(path, b)
+        repo.log("brief_run_finished", None, run["job"], brief=args.name, summary=summary)
+        with redirect_stdout(io.StringIO()):
+            refresh_reports(repo, run["job"])
+        print("\n".join(lines))
+        print(f"\nDigest: {digest}")
+        if isinstance(b.get("schedule"), dict):
+            print(f"Next run: {S.fmt(S.next_slot(b['schedule'], now))}")
+        if args.notify:
+            sent, how = S.notify(f"Leads: {args.name}",
+                                 f"{summary['added']} new ({summary['A']} A, {summary['B']} B). Report in lead-intelligence-data/reports.")
+            print(f"Notification: {'sent (' + how + ')' if sent else 'not sent: ' + how}")
+        return
 
 
 # ---------------------------------------------------------------- reports and dashboard
@@ -1135,11 +1375,25 @@ def main():
     q = bsub.add_parser("save", parents=[common])
     q.add_argument("name")
     q.add_argument("--brief", required=True)
-    q.add_argument("--schedule", help='plain words, e.g. "Mondays 09:00"')
+    q.add_argument("--every", choices=S.EVERY, help="how often it runs")
+    q.add_argument("--day", help="weekly: mon..sun")
+    q.add_argument("--day-of-month", type=int, help="monthly: 1..28")
+    q.add_argument("--time", help="HH:MM, the computer's local time (default 09:00)")
+    q.add_argument("--schedule", help='plain words only, if the timing is managed elsewhere (not tracked)')
     add_target_args(q)
     bsub.add_parser("list", parents=[common])
-    q = bsub.add_parser("show", parents=[common])
-    q.add_argument("name")
+    bsub.add_parser("due", parents=[common])
+    for n in ("show", "history", "pause", "resume", "delete", "finish", "start", "setup"):
+        q = bsub.add_parser(n, parents=[common])
+        q.add_argument("name")
+        if n == "start":
+            q.add_argument("--now", action="store_true", help="run even though it is not due (user asked)")
+        if n == "finish":
+            q.add_argument("--notify", action="store_true", help="also show a desktop notification")
+            q.add_argument("--force", action="store_true", help="close a run that merged nothing")
+        if n == "setup":
+            q.add_argument("--tool", choices=["claude-desktop", "claude-code", "codex", "antigravity", "cursor",
+                                              "windows", "cron", "launchd", "other"])
     p = sub.add_parser("report", parents=[common])
 
     args = ap.parse_args()

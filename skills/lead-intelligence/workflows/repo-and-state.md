@@ -9,7 +9,7 @@ Data folder: `data_dir` in `SKILL.md` (default `~/lead-intelligence-data`). It h
 | # | Step | Command |
 |---|---|---|
 | 0 | First use only | `lead_repo.py init` |
-| 1 | Start or resume | `job list`, then `job resume <name>` if the request continues earlier work; otherwise `job start <name> --brief "<filters>" --country C --city C --industry I --size small --count N --sources "a.com,b.com"` (name like `dubai-clinics-2026-12`; give only the targets the user set). Scheduled run: `job start <name> --from-brief <brief>` (see `workflows/scheduled-runs.md`) |
+| 1 | Start or resume | `job list`, then `job resume <name>` if the request continues earlier work; otherwise `job start <name> --brief "<filters>" --country C --city C --industry I --size small --count N --sources "a.com,b.com"` (name like `dubai-clinics-2026-12`; give only the targets the user set). Scheduled run: `brief start <brief>`, which creates the job only when a run is due (see `workflows/scheduled-runs.md`) |
 | 2 | Intake | `job step <name> intake done` |
 | 3 | Search plan | Show the plan to the user, `job step <name> search_plan_approved awaiting_approval`. Mark it `done` **only after the user approves**; the script refuses later steps until then. |
 | 4 | Discovery | Collect candidates (name, website, city) into a JSON list. |

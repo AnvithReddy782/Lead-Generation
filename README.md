@@ -237,9 +237,36 @@ So it never researches the same company twice unless the details have gone stale
 
 ## Automatic weekly searches
 
-Ask something like "every Monday at 9, find 5 more like these in Dubai and let me know". The agent writes down the brief and asks you to approve it once. Then it sets up the schedule with whatever your tool offers: a scheduled task, `/loop`, or your computer's own scheduler. Each run refreshes old leads, looks for new ones within the brief, writes a session report and tells you what changed.
+Ask something like "every Monday at 9, find 5 more like these in Dubai and let me know". The agent asks a few questions in the question box (what to find, when, which app should run it, how you want to hear about it), shows you the brief, and saves it once you approve.
 
-Scheduled runs never contact anyone, never spend money and never widen the brief on their own. Details are in [`workflows/scheduled-runs.md`](skills/lead-intelligence/workflows/scheduled-runs.md).
+It works with whichever scheduler your tool has:
+
+| Tool | Where the schedule lives |
+|---|---|
+| Claude desktop app | Scheduled tasks |
+| Claude Code in a terminal | Your computer's scheduler running `claude -p` (`/loop` only repeats while the session is open) |
+| Codex | Automations in the Codex app, or your computer's scheduler running `codex exec` |
+| Google Antigravity | `/automation` (a local automation; new ones start paused, so switch it on) |
+| Cursor | Automations run in the cloud and can't see a lead folder on your computer, so use your computer's scheduler instead |
+| Anything else, or with the apps closed | Windows Task Scheduler, cron or launchd |
+
+The agent sets it up for you when its tool allows that, or gives you the exact steps to paste. Run `lead_repo.py brief setup <name> --tool <tool>` to print them yourself.
+
+The timing and run history live in the skill's own script, so every tool behaves the same way:
+
+- A run only happens when it's due. If the scheduler fires twice or a few minutes early, the second start does nothing.
+- If your computer was off at the scheduled time, the next start catches up once, not once for every missed week.
+- If a run stops half-way, the next one continues it.
+- You can pause, resume, change or delete a schedule by asking ("pause my Dubai search").
+
+After each run you get:
+
+- a desktop notification with the counts
+- the run's summary in that app's chat or inbox
+- the session report and spreadsheet
+- `reports/<brief>-digest.md`, a running digest with the latest run on top: new leads by priority, the ones to contact first, leads whose priority changed, sources that didn't work, and earlier runs below
+
+Scheduled runs never contact anyone, never spend money, never ask you questions mid-run and never widen the brief on their own. Details are in [`workflows/scheduled-runs.md`](skills/lead-intelligence/workflows/scheduled-runs.md).
 
 ## What it will never do
 
@@ -276,6 +303,7 @@ The agent runs these for you, but you can run them yourself:
 ```bash
 python <skill-folder>/scripts/lead_repo.py --help          # saved leads, searches, reports, do-not-contact list
 python <skill-folder>/scripts/lead_repo.py report          # rebuild the dashboard and print its path
+python <skill-folder>/scripts/lead_repo.py brief list      # your scheduled searches, their state and next run
 python <skill-folder>/scripts/find_contacts.py example.com --country-code 971   # emails and phones a company publishes on its site
 python <skill-folder>/scripts/build_record.py --example    # the notes format the agent fills in for each company
 python <skill-folder>/scripts/check_email_domain.py leads.json --update          # free check that an email's domain accepts mail

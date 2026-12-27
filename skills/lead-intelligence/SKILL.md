@@ -33,7 +33,7 @@ Read only what the current task needs. Always read `references/vocabulary.md` be
 | **Audit** an existing list | `workflows/lead-audit.md` | `references/data-verification.md`, `scripts/validate_leads.py` |
 | **Research report** | `templates/research-report-template.md` | — |
 | **Session report / dashboard** (what one run found, or all leads with filters) | `lead_repo.py report [--job NAME]` | opens `reports/<job>.html`, `reports/dashboard.html` in the data folder |
-| **Schedule** repeated runs, or run a standing brief | `workflows/scheduled-runs.md` | `lead_repo.py brief` |
+| **Schedule** repeated runs, run a scheduled search, or change, pause or stop one | `workflows/scheduled-runs.md` | `lead_repo.py brief save / setup / start / finish` |
 | **Call prep** | `workflows/call-prep.md` | `references/discovery-conversation.md`, `templates/pre-call-briefing.md` |
 | **Message drafting** | `workflows/message-drafting.md` | `references/message-playbook.md`, `templates/message-templates.md` |
 | **Call debrief** | `workflows/call-debrief.md` | `templates/call-debrief.md` |
