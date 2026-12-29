@@ -20,8 +20,10 @@ the web designer, a parent company or a platform, so check it).
 """
 import argparse
 import html
+import ipaddress
 import json
 import re
+import socket
 import sys
 import time
 import urllib.error
@@ -49,9 +51,36 @@ PHONE_TEXT = re.compile(r"(?<![\w/.-])(\+\s?\d[\d\s().-]{7,17}\d|00\d[\d\s().-]{
 LABELLED = re.compile(r"(phone|tel|telephone|mobile|mob|call|whatsapp|fax|t|m|f)\s*[:.]\s*$", re.I)
 
 
+def check_public(url):
+    """Refuse addresses inside this computer or its network: a listed or redirecting site must not reach them."""
+    p = urllib.parse.urlparse(url)
+    if p.scheme not in ("http", "https") or not p.hostname:
+        raise ValueError(f"not a web address: {url[:80]}")
+    try:
+        found = {i[4][0].split("%")[0] for i in socket.getaddrinfo(p.hostname, None)}
+    except (OSError, UnicodeError):
+        return  # does not resolve here: the request itself reports the error (or a proxy resolves it)
+    for a in map(ipaddress.ip_address, found):
+        a = getattr(a, "ipv4_mapped", None) or a
+        if a.version == 4 and a in ipaddress.ip_network("198.18.0.0/15"):
+            continue  # placeholder range that VPN and proxy apps use for public sites
+        if a.is_private or a.is_loopback or a.is_link_local or a.is_reserved or a.is_multicast or a.is_unspecified:
+            raise ValueError(f"{p.hostname} points inside this computer or network")
+
+
+class PublicRedirects(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        check_public(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+OPENER = urllib.request.build_opener(PublicRedirects)
+
+
 def fetch(url, timeout=15):
+    check_public(url)
     req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "text/html,*/*;q=0.8"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
+    with OPENER.open(req, timeout=timeout) as r:
         ctype = r.headers.get("Content-Type") or "html"
         if "html" not in ctype and "text/plain" not in ctype:
             return r.geturl(), ""
@@ -64,7 +93,7 @@ def site_root(url):
     if not re.match(r"https?://", url):
         url = "https://" + url
     p = urllib.parse.urlparse(url)
-    return f"{p.scheme}://{p.netloc}", p.netloc.lower().removeprefix("www.")
+    return f"{p.scheme}://{p.netloc}", re.sub(r"^www\.", "", p.netloc.lower())
 
 
 def robots_for(root):
@@ -154,7 +183,7 @@ def contact_links(base, text, host):
         if CONTACT_WORDS.search(last.replace("_", "-")) or (len(label.split()) <= 4 and CONTACT_WORDS.search(label)):
             u = urllib.parse.urljoin(base, href)
             p = urllib.parse.urlparse(u)
-            if p.scheme in ("http", "https") and p.netloc.lower().removeprefix("www.") == host:
+            if p.scheme in ("http", "https") and re.sub(r"^www\.", "", p.netloc.lower()) == host:
                 links.append(u.split("#")[0])
     return sorted(dict.fromkeys(links), key=link_rank)
 

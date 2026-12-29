@@ -3,493 +3,1265 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light">
+<meta name="color-scheme" content="only light">
+<meta name="referrer" content="no-referrer">
+<!--CSP-->
 <title>Leads</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap">
 <style>
+/*FONTS*/
+/* No outside files: reports must work offline. Logo and name come from the seller settings in SKILL.md. Poppins is built in from assets/fonts; the other fonts cover Arabic, Hindi and symbols. Palette: red #FF3131, blue #004AAD, charcoal #444444, navy #003D91 #002E70 #001F4D, light #ECEEF2 */
 :root{
-  --bg:#f5f7fa;--panel:#fff;--ink:#16202b;--ink2:#46525f;--mute:#76828f;--line:#e2e6eb;--soft:#f0f3f6;
-  --accent:#2457c5;--accent-soft:#e9effb;
-  --a:#15704a;--a-soft:#e4f3eb;--b:#2457c5;--b-soft:#e9effb;--q:#87620f;--q-soft:#f7efdb;--r:#a6431d;--r-soft:#fbebe4;
-  --radius:14px;--gap:20px;--shadow:0 1px 2px rgba(16,24,40,.04),0 2px 8px rgba(16,24,40,.04);
-  --on-accent:#fff;
-  --font:'Poppins',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif
+  --red:#FF3131;--blue:#004AAD;--navy1:#003D91;--navy2:#002E70;--navy3:#001F4D;--char:#444444;
+  --bg:#ECEEF2;--panel:#fff;--panel2:#F6F7FA;--ink:#1B2230;--ink2:#444444;--mute:#6B7383;--line:#DCE0E8;
+  --accent:#004AAD;--accent-soft:#E6EEF9;--on-accent:#fff;
+  --alert:#D61F1F;--alert-soft:#FFE9E9;--warn:#8A5A00;--warn-soft:#FFF3D6;--ok:#17734A;--ok-soft:#E3F4EB;
+  --tA:#004AAD;--tA-soft:#E2ECFA;--tB:#3D6BB3;--tB-soft:#EBF0F8;--tQ:#8A5A00;--tQ-soft:#FFF3D6;--tX:#6B7383;--tX-soft:#EEF0F4;
+  --radius:14px;--shadow:0 1px 2px rgba(0,31,77,.05),0 4px 14px rgba(0,31,77,.06);
+  --font:'Poppins','Segoe UI Variable Text','Segoe UI',system-ui,-apple-system,Roboto,'Noto Sans','Noto Sans Arabic','Nirmala UI','Noto Sans Devanagari','Helvetica Neue',Arial,sans-serif;
+  /* type scale (Poppins only): display 32/700 · title 26/700 · heading 15/600 · body 14/400 · small 12.5/400 · label 11/600 caps */
 }
 *,*::before,*::after{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%;color-scheme:light}
-body{margin:0;font:400 14px/1.6 var(--font);letter-spacing:.005em;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;overflow-x:hidden}
-.page{width:100%;max-width:1240px;margin:0 auto;padding:28px clamp(12px,3vw,28px) 64px;display:grid;gap:var(--gap)}
-.page>*{min-width:0}
-h1{font-size:clamp(20px,2.6vw,28px);font-weight:600;line-height:1.25;margin:0;letter-spacing:-.02em;overflow-wrap:anywhere}
-h2{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);margin:0}
-.meta{color:var(--mute);font-size:13px;margin-top:4px}
+html{-webkit-text-size-adjust:100%;font-family:var(--font)}
+body{margin:0;font:400 14px/1.6 var(--font);background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;overflow-x:hidden}
 a{color:var(--accent);text-decoration:none;overflow-wrap:anywhere}a:hover{text-decoration:underline}
-button,input,select{font-family:var(--font)}
-button{font:inherit;color:inherit;cursor:pointer}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+[hidden]{display:none!important}
+.wrap{width:100%;max-width:1280px;margin:0 auto;padding:0 clamp(12px,3vw,28px)}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);min-width:0}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:0 14px;height:38px;font-size:13px;font-weight:500;white-space:nowrap}
-.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}.btn.primary:hover{filter:brightness(1.08)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:0 14px;height:38px;font-size:13px;font-weight:500;white-space:nowrap;color:var(--ink)}
 .btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}.btn.primary:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent}
+.btn.sm{height:30px;padding:0 10px;font-size:12px;border-radius:8px}
+.btn.danger{color:var(--alert)}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
 .link{border:0;background:none;color:var(--accent);padding:0;font-size:13px}
 .sub{color:var(--mute);font-size:12px}
-.warn{color:var(--r);font-size:12px}
-input,select{font:inherit;font-size:13px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:0 12px;height:38px;width:100%;min-width:0}
+.warn{color:var(--alert);font-size:12px}
+input,select,textarea{font-size:13px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:0 12px;height:38px;width:100%;min-width:0}
+textarea{height:auto;min-height:84px;padding:10px 12px;resize:vertical;line-height:1.5}
 input[type=checkbox]{width:16px;height:16px;padding:0;accent-color:var(--accent);flex:none}
+kbd{font:600 11px/1 var(--font);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:2px 6px;background:var(--panel2);color:var(--ink2)}
+.eyebrow{font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase}
+.label{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
 
-/* header */
-.head{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
-.head>div{min-width:0;flex:1 1 280px}
-.help{padding:14px 18px;font-size:13px;color:var(--ink2)}
-.help dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0}
-.help dt{font-weight:600;color:var(--ink)}.help dd{margin:0}
-.help p{margin:12px 0 0}
+/* ---------- top bar & title band ---------- */
+.topbar{background:var(--panel);border-bottom:1px solid var(--line)}
+.topbar .wrap{display:flex;align-items:center;gap:12px;min-height:56px;padding-top:6px;padding-bottom:6px}
+.logo{height:34px;width:auto;display:block;flex:none}
+.brandname{font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brandsep{width:1px;height:24px;background:var(--line)}
+.product{font-size:13px;font-weight:500;color:var(--mute);white-space:nowrap}
+.tb-actions .btn{height:34px}
+.tb-actions{margin-left:auto;display:flex;gap:8px;align-items:center}
+.btn.waiting{border-color:var(--alert);background:var(--alert-soft);color:var(--alert);font-weight:600}
+.icon-btn{width:34px;height:34px;padding:0;flex:none}
+.ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.hero{position:relative;overflow:hidden;background:var(--navy3);color:#fff}
+.hero svg.arcs{position:absolute;right:-120px;top:-260px;width:760px;height:760px;pointer-events:none}
+.hero .wrap{position:relative;padding-top:30px;padding-bottom:68px}
+.hero .eyebrow{color:#C9D8F2}
+.hero h1{font-weight:700;font-size:clamp(26px,3vw,32px);line-height:1.15;letter-spacing:-.02em;margin:8px 0 0;overflow-wrap:anywhere}
+.hero .accent{font-weight:400;font-size:15px;line-height:1.5;margin-top:6px;color:#DCE6F7;max-width:70ch}
+.hero .meta{color:#A9BADB;font-size:12.5px;margin-top:8px}
+.page{display:grid;gap:12px;margin-top:-40px;position:relative;padding-bottom:64px}
+.page>*{min-width:0}
+#lead-view{margin-top:16px}
 
-/* summary tiles */
-.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-.tile{text-align:left;padding:16px 18px 16px 20px;display:grid;gap:2px;align-content:start;min-width:0;position:relative;overflow:hidden;transition:border-color .12s,box-shadow .12s}
-.tile::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--c)}
+/* ---------- tiles ---------- */
+.tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.tile{text-align:left;padding:16px 18px;display:grid;gap:2px;align-content:start;color:var(--ink);transition:border-color .12s,box-shadow .12s}
 .tile:hover{border-color:var(--accent)}
 .tile[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
-.tile .n{font-size:32px;font-weight:600;line-height:1.1;color:var(--c)}
-.tile .l{font-weight:600;font-size:14px;margin-top:4px}
-.tile .d{color:var(--mute);font-size:12px}
-.tile.A{--c:var(--a)}.tile.B{--c:var(--b)}.tile.Q{--c:var(--q)}.tile.R{--c:var(--r)}
+.tile .n{font-size:28px;font-weight:600;line-height:1.15;letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums}
+.tile.hot .n{color:var(--alert)}
+.tile .l{font-weight:600;font-size:13px;margin-top:4px}
+.tile .d{color:var(--mute);font-size:12px;line-height:1.4}
 
-/* session */
-.session{padding:18px 20px;display:grid;gap:14px}
-.session-top{display:flex;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;align-items:baseline}
-.session .brief{margin:0;color:var(--ink);font-size:15px;font-weight:500}
-.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px 20px;margin:0}
+/* ---------- session ---------- */
+.session{padding:0 16px}
+.session summary{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:center;padding:10px 0;font-size:13px}
+.session summary b{font-weight:600}
+.session .body{display:grid;gap:12px;padding:2px 0 14px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 20px;margin:0}
 .facts div{min-width:0}
-.facts{background:var(--soft);border-radius:10px;padding:12px 14px}
-.facts dt{font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}.facts dd{margin:0;font-size:13px;font-weight:500;overflow-wrap:anywhere}
+.facts dt{font-size:12px;color:var(--mute)}.facts dd{margin:0;font-size:13px;font-weight:500;overflow-wrap:anywhere}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
-.chip{font-size:12px;border-radius:999px;padding:2px 10px;background:var(--soft);color:var(--ink2);max-width:100%;overflow-wrap:anywhere}
-.chip.ok{background:var(--a-soft);color:var(--a)}.chip.bad{background:var(--r-soft);color:var(--r)}
+.chip{font-size:12px;border-radius:999px;padding:2px 10px;background:var(--panel2);color:var(--ink2);max-width:100%;overflow-wrap:anywhere}
+.chip.ok{background:var(--ok-soft);color:var(--ok)}.chip.bad{background:var(--alert-soft);color:var(--alert)}
 
-/* filters */
-.filters{padding:12px;display:grid;gap:10px;position:sticky;top:8px;z-index:3}
-.frow{display:grid;grid-template-columns:minmax(200px,2.2fr) repeat(3,minmax(130px,1fr)) auto auto;gap:8px;align-items:center}
-.search{position:relative;min-width:0}
+/* ---------- toolbar: one row on top of the list ---------- */
+.toolbar{display:flex;gap:8px;align-items:center;padding:8px 12px;position:sticky;top:0;z-index:6;background:var(--panel);border-bottom:1px solid var(--line)}
+.toolbar{border-radius:13px 13px 0 0}
+#session:empty{display:none}
+.toolbar .btn,.toolbar select,.toolbar input[type=search]{height:34px;border-radius:8px}
+.search{position:relative;flex:1 1 220px;min-width:0;max-width:420px}
 .search input{padding-left:32px}
-.search svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--mute);pointer-events:none}
-.more{display:none;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px 16px;padding-top:10px;border-top:1px solid var(--line)}
-.more.open{display:grid}
-.field{display:grid;gap:4px;font-size:12px;color:var(--mute);min-width:0}
-.check{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--ink2);min-height:36px}
-.bar-bottom{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;min-height:24px}
-.count{color:var(--mute);font-size:13px}
-.active{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-.active button[data-k]{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:2px 10px;font-size:12px;color:var(--ink2);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.active button[data-k]::after{content:" ×";color:var(--mute)}
+.search .ic{position:absolute;left:10px;top:9px;color:var(--mute);pointer-events:none}
+.count{color:var(--mute);font-size:12.5px;white-space:nowrap;margin-right:auto;padding-left:4px}
+.sort{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:12.5px;white-space:nowrap}
+.sort select{width:auto;border-color:transparent;padding:0 4px;font-weight:500}
+.sort select:hover{border-color:var(--line)}
+.nbadge{display:inline-grid;place-items:center;min-width:18px;height:18px;border-radius:9px;padding:0 5px;background:var(--accent);color:var(--on-accent);font-size:11px;font-weight:600}
+.menu{position:relative}
+.menu-pop{position:absolute;right:0;top:40px;z-index:20;width:270px;padding:6px;display:grid;gap:2px}
+.menu-pop>button,.pop-item{display:grid;text-align:left;border:0;background:none;border-radius:8px;padding:8px 10px;font-size:13px;color:var(--ink);width:100%}
+.menu-pop>button:hover,.menu-pop>button:focus-visible,.pop-item:hover:not([disabled]),.pop-item:focus-visible{background:var(--accent-soft)}
+.menu-pop>button span,.pop-item span{font-size:12px;color:var(--mute)}
+.pop-item[disabled]{cursor:not-allowed;color:var(--mute)}
+.filter-pop{width:420px;padding:14px;gap:12px}
+.filter-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+.filter-pop .btn{height:32px}
+.field{display:grid;gap:3px;font-size:12px;color:var(--mute);min-width:0}
+.field select,.field input{height:34px;border-radius:8px;padding:0 10px}
+.check{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--ink2);min-height:26px}
+.active{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line)}
+.active:empty{display:none}
+.active button[data-k]{display:inline-flex;align-items:center;gap:4px;border:0;background:var(--accent-soft);border-radius:999px;padding:3px 8px 3px 11px;font-size:12px;color:var(--accent);max-width:100%}
+.active .ic{width:12px;height:12px}
 
-/* lead list: one grid, three layouts */
-.list{overflow:hidden}
-.lhead,.lead{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,.9fr) 120px 150px minmax(0,1.6fr) minmax(0,2fr);gap:14px;padding:12px 16px;align-items:start}
-.lhead{background:var(--soft);border-bottom:1px solid var(--line);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--mute);padding-top:11px;padding-bottom:11px}
-.lead{position:relative;padding-top:16px;padding-bottom:16px;border-bottom:1px solid var(--line);cursor:pointer;text-align:left;width:100%;background:none;border-left:0;border-right:0;border-top:0;color:inherit;font:inherit}
+/* ---------- lead list ---------- */
+.lhead,.lead{display:grid;grid-template-columns:minmax(0,1.45fr) 160px 164px minmax(0,1.15fr) 128px minmax(0,1.5fr) 34px;gap:14px;padding:0 16px;align-items:center}
+.lhead{height:34px;font-size:12px;font-weight:500;color:var(--mute);border-bottom:1px solid var(--line)}
+.lead{padding-top:11px;padding-bottom:11px;border-bottom:1px solid var(--line);cursor:pointer}
 .lead:last-child{border-bottom:0}
-.lead:hover,.lead:focus-visible{background:var(--soft)}
-.lead::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:0 3px 3px 0;background:var(--tc,transparent)}
-.lead.t-A{--tc:var(--a)}.lead.t-B{--tc:var(--b)}
+.lead:hover{background:var(--panel2)}
+.lead:focus-within{background:var(--panel2)}
 .lead>div{min-width:0}
-.co{font-weight:600;font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+.co{display:block;width:100%;border:0;background:none;padding:0;text-align:left;font-weight:600;font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+.lead:hover .co{color:var(--accent)}
 .one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;border-radius:999px;padding:3px 11px;white-space:nowrap}
-.badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
-.badge.A{background:var(--a-soft);color:var(--a)}.badge.B{background:var(--b-soft);color:var(--b)}
-.badge.research_queue,.badge.disqualified{background:var(--q-soft);color:var(--q)}
-.flags{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:2px}
-.scores{display:grid;gap:5px}
-.sc{display:grid;grid-template-columns:46px minmax(0,1fr) 26px;align-items:center;gap:6px;font-size:12px;color:var(--mute)}
-.sc .t{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
-.sc .t i{display:block;height:100%;background:var(--q);border-radius:3px}.sc.ok .t i{background:var(--b)}.sc.good .t i{background:var(--a)}
-.sc b{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;text-align:right}
-.who{font-weight:500}
-.reach{font-size:12px;color:var(--ink2);overflow-wrap:anywhere;margin-top:4px;display:grid;gap:2px}
-.reach span{display:flex;gap:6px;align-items:baseline;min-width:0}.reach i{font-style:normal;color:var(--mute);flex:none;width:12px}
-.next{font-size:13px;color:var(--ink);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
-.lbl{display:none;font-size:10.5px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;margin-bottom:2px}
+.badge{display:inline-flex;align-items:center;font-size:12px;font-weight:600;border-radius:999px;padding:1px 9px;white-space:nowrap}
+.badge.A{background:var(--tA);color:var(--panel)}.badge.B{background:var(--tB-soft);color:var(--tB)}
+.badge.research_queue{background:var(--tQ-soft);color:var(--tQ)}.badge.disqualified,.badge.disqualify{background:var(--tX-soft);color:var(--tX)}
+.nums{font-size:11.5px;color:var(--mute);margin-top:3px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.nums b{font-weight:600;color:var(--ink2)}
+.ctl{display:inline-flex;align-items:center;gap:5px;max-width:100%;height:30px;padding:0 8px 0 10px;border:1px solid var(--line);background:var(--panel);border-radius:8px;font-size:12.5px;font-weight:500;color:var(--ink);white-space:nowrap}
+.ctl>span{overflow:hidden;text-overflow:ellipsis}
+.ctl .ic{width:13px;height:13px;color:var(--mute)}
+.ctl:hover:not([disabled]),.ctl[aria-expanded=true]{border-color:var(--accent);background:var(--accent-soft)}
+.ctl[disabled]{cursor:default;border-color:transparent;background:none;padding-left:0;color:var(--mute)}
+.ctl.out{color:var(--accent)}.ctl.won{color:var(--ok)}.ctl.dead{color:var(--tX)}
+.ctl.over{color:var(--alert)}.ctl.today{color:var(--warn)}.ctl.none{color:var(--mute);border-color:transparent;background:none;padding-left:6px;margin-left:-6px}
+.ctl.none .ic:first-child{color:inherit}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--red);flex:none}
+.flag{display:inline-flex;font-size:11.5px;font-weight:500;border-radius:6px;padding:0 7px;background:var(--alert-soft);color:var(--alert);margin-top:3px}
+.flag.w{background:var(--warn-soft);color:var(--warn)}
+.who{font-size:13px;font-weight:500}
+.reach{display:flex;align-items:center;gap:6px;min-width:0}
+.cp{display:inline-flex;align-items:center;gap:5px;min-width:0;border:0;background:none;padding:1px 4px;margin-left:-4px;border-radius:6px;font-size:12.5px;color:var(--ink2);text-align:left}
+.cp>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cp .ic{width:13px;height:13px;color:var(--mute)}
+.cp:hover{background:var(--accent-soft);color:var(--accent)}.cp:hover .ic{color:inherit}
+.next{font-size:12.5px;line-height:1.5;color:var(--ink2);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.c-do .btn{border-color:transparent;background:none;color:var(--mute)}
+.c-do .btn{position:relative}.c-do .dot{position:absolute;top:4px;right:4px}
+.c-do .btn:hover{border-color:var(--accent);color:var(--accent)}
 .empty{padding:48px 20px;text-align:center;color:var(--mute)}
 
-/* tablet: two-row cards */
-@media (max-width:1080px){
-  .frow{grid-template-columns:repeat(3,minmax(0,1fr)) auto auto}
-  .frow .search{grid-column:1/-1}
+/* ---------- quick-change menu ---------- */
+.pop{position:fixed;z-index:40;width:280px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto;background:var(--panel);border-radius:12px;box-shadow:0 0 0 1px var(--line),0 12px 32px rgba(0,20,60,.18);padding:12px;display:grid;gap:8px}
+.pop.wide{width:360px}
+.pop-t{font-size:13px;font-weight:600}
+.pop p{margin:0}
+.tick{border:0;margin:0;padding:0;display:grid;gap:4px;min-width:0}
+.tick legend{padding:0;margin-bottom:4px;font-size:12px;color:var(--mute)}
+.tick .check{align-items:flex-start;line-height:1.45;padding:3px 0;cursor:pointer}
+.tick input{margin-top:2px;height:16px;width:16px}
+.tick span{min-width:0;overflow-wrap:anywhere}.tick small{display:block;font-size:12px;color:var(--mute)}
+.pop input,.pop textarea{border-radius:8px}
+.pop .items{display:grid;gap:1px;margin:0 -6px}
+.pop .days{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.pop .days .btn{height:44px;display:grid;gap:0;align-content:center;line-height:1.35;border-radius:8px}
+.pop .days span{font-size:11.5px;font-weight:400;color:var(--mute)}
+.pop .row{display:flex;gap:6px;align-items:center}.pop .row input{flex:1}
+.pop .btn{height:34px}
+
+/* ---------- lead page ---------- */
+.lp-head{display:grid;gap:12px;padding:2px 0 4px}
+.lp-nav{display:flex;gap:6px;align-items:center}
+.lp-nav .pos{color:var(--mute);font-size:12.5px;margin-left:auto;margin-right:4px}
+.lp-nav .btn{height:32px;border-radius:8px}.lp-nav .icon-btn{width:32px}
+.lp-head h2{font-size:22px;font-weight:600;letter-spacing:-.015em;line-height:1.3;margin:0;overflow-wrap:anywhere;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.lp-meta{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:13px;color:var(--mute);margin-top:2px}
+.lp-meta b{font-weight:600;color:var(--ink)}
+.lp-do{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.lp-do .ctl{height:34px;font-size:13px;border:1px solid var(--line);background:var(--panel);padding:0 10px;margin:0}
+.lp-do .ctl i{font-style:normal;font-weight:400;color:var(--mute)}
+.pend{font-size:12.5px;color:var(--mute)}
+.dnc{background:var(--alert-soft);color:var(--alert);border-radius:10px;padding:10px 14px;font-weight:500;font-size:13.5px}
+.notice{background:var(--panel2);border-radius:10px;padding:10px 14px;color:var(--ink2);font-size:13px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto;padding:0 14px;scrollbar-width:none}
+.tab{border:0;background:none;padding:11px 10px;font-size:13px;font-weight:500;color:var(--mute);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.tab:hover{color:var(--ink)}
+.tab[aria-selected=true]{color:var(--accent);border-bottom-color:var(--accent)}
+.panel{padding:22px 24px 28px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:0 48px;align-items:start}
+.narrow{max-width:760px}
+.sec{margin:0 0 26px;max-width:660px}
+.sec:last-child{margin-bottom:0}
+.sec h3{font-size:13px;font-weight:600;color:var(--ink);margin:0 0 6px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.sec p{margin:0 0 8px;overflow-wrap:anywhere}.sec p:last-child{margin-bottom:0}
+.lead-p{font-size:16px;line-height:1.55;font-weight:500}
+.person{padding:9px 0;border-top:1px solid var(--line);overflow-wrap:anywhere;font-size:13.5px}.person:first-of-type{border-top:0;padding-top:0}
+.person b{font-weight:600}
+.person .cp{display:flex;max-width:100%;margin-top:2px}
+.dl{display:grid;grid-template-columns:76px minmax(0,1fr);gap:5px 12px;margin:0;font-size:13px}
+.dl dt{color:var(--mute)}.dl dd{margin:0;overflow-wrap:anywhere}
+details.fold{border-top:1px solid var(--line)}
+details.fold:last-of-type{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+.fold>summary,.session summary{user-select:none}
+.fold>summary{display:flex;align-items:center;gap:8px;padding:10px 0;font-size:13px;font-weight:600}
+summary .ic{width:14px;height:14px;color:var(--mute);transition:transform .15s}
+details[open]>summary .ic.tw{transform:rotate(90deg)}
+.fold>div{padding:0 0 14px;font-size:13px}
+.line{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.copy{border:1px solid var(--line);background:var(--panel);border-radius:8px;font-size:12px;font-weight:500;height:28px;padding:0 10px;color:var(--ink2);white-space:nowrap}
+.copy:hover{border-color:var(--accent);color:var(--accent)}
+.dims{display:grid;gap:12px}
+.dim{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;font-size:13px}
+.dim .n{font-variant-numeric:tabular-nums;font-weight:600}
+.dim .ev{grid-column:1/-1;font-size:12.5px;color:var(--mute);overflow-wrap:anywhere}
+ul.clean{list-style:none;margin:0;padding:0}ul.clean li{padding:4px 0;overflow-wrap:anywhere;max-width:72ch}
+ul.dots{margin:0;padding-left:18px}ul.dots li{padding:3px 0;overflow-wrap:anywhere;max-width:70ch}
+ol.q{margin:0;padding-left:20px}ol.q li{padding:4px 0;max-width:70ch}ol.q li::marker{color:var(--mute)}
+.say{font-size:15px;line-height:1.65;background:var(--panel2);border-radius:10px;padding:12px 16px;margin:0}
+.seg{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:14px}
+.seg button{border:1px solid var(--line);background:var(--panel);border-radius:999px;height:32px;padding:0 13px;font-size:12.5px;font-weight:500;color:var(--ink2)}
+.seg button:hover{border-color:var(--accent)}
+.seg button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.draft{background:var(--panel2);border-radius:10px;padding:14px 16px;margin-bottom:12px}
+.draft-b{white-space:pre-wrap;font-size:14px;line-height:1.65;overflow-wrap:anywhere}
+.draft-b .subj{display:block;font-weight:600;margin-bottom:10px}
+mark{background:var(--warn-soft);color:var(--warn);border-radius:4px;padding:0 3px}
+.profile{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.note{padding:12px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:12px;align-items:start}
+.note .d{font-size:12.5px;color:var(--mute)}
+.note .t{white-space:pre-wrap;overflow-wrap:anywhere}
+.tag{font-size:12px;font-weight:500;color:var(--alert)}
+
+/* ---------- dialog & toast ---------- */
+.dlg{border:0;padding:0;background:transparent;max-width:min(720px,94vw);width:100%;color:var(--ink)}
+.dlg::backdrop{background:rgba(0,15,40,.5)}
+.dlg .card{padding:20px 22px;display:grid;gap:14px;max-height:86vh;overflow:auto}
+.dlg h2{font-size:20px;font-weight:600;letter-spacing:-.01em;margin:0}
+.cmd{font:12.5px/1.5 Consolas,'Cascadia Mono',Menlo,monospace;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;overflow-wrap:anywhere;white-space:pre-wrap}
+.chg{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:13px;align-items:center}
+.keys{display:grid;grid-template-columns:max-content 1fr;gap:8px 16px;font-size:13px;margin:0}
+.keys dd{margin:0}
+.toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,8px);background:var(--navy3);color:#fff;padding:0 8px 0 18px;min-height:42px;border-radius:12px;font-size:13px;box-shadow:0 0 0 1px rgba(255,255,255,.14),0 10px 28px rgba(0,15,40,.3);z-index:50;opacity:0;visibility:hidden;transition:opacity .16s,transform .16s,visibility .16s;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 24px);width:max-content}
+.toast.on{opacity:1;visibility:visible;transform:translate(-50%,0)}
+.toast button{border:0;background:none;color:#A9C7FF;font-weight:600;height:32px;padding:0 10px;border-radius:8px}
+.toast button:hover{background:rgba(255,255,255,.12)}
+.toast span{padding-right:10px}
+.printhead{display:none}
+::selection{background:var(--accent);color:var(--on-accent)}
+input,textarea{caret-color:var(--accent)}
+::placeholder{color:var(--mute);opacity:1}
+a{text-underline-offset:2px}
+
+/* ---------- responsive ---------- */
+@media (max-width:1120px){
+  .tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
   .lhead{display:none}
-  .lead{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);grid-template-areas:"co pri" "sc ct" "nx nx";gap:12px 20px;padding:16px}
-  .c-co{grid-area:co}.c-loc{display:none}.c-pri{grid-area:pri;justify-self:end;text-align:right}
-  .c-sc{grid-area:sc}.c-ct{grid-area:ct}.c-nx{grid-area:nx}
-  .c-pri .loc-inline{display:block}
-  .lbl{display:block}
-  .next{-webkit-line-clamp:3}
+  .lead{grid-template-columns:minmax(0,1.4fr) minmax(0,1.1fr) 162px 124px 34px;grid-template-areas:"co ct st fu do" "co nx nx nx nx";gap:4px 14px}
+  .c-co{grid-area:co}.c-pri{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.c-st{grid-area:st}.c-ct{grid-area:ct}.c-fu{grid-area:fu}.c-nx{grid-area:nx}.c-do{grid-area:do}
+  .lead{grid-template-areas:"co ct st fu do" "pri nx nx nx nx"}.c-pri{grid-area:pri}.nums{margin:0}
+  .next{-webkit-line-clamp:1}
+  .cols{grid-template-columns:minmax(0,1fr) 280px;gap:0 32px}
 }
-.loc-inline{display:none;color:var(--mute);font-size:12px;margin-top:4px}
-
-/* phone: stacked cards */
-@media (max-width:640px){
-  .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-  .tile{padding:12px}
-  .tile .n{font-size:24px}
-  .filters{position:static}
-  .frow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-  .frow .btn{width:100%}
-  .frow #csv{grid-column:1/-1}
-  .lead{grid-template-columns:minmax(0,1fr);grid-template-areas:"co" "pri" "sc" "ct" "nx";gap:10px}
-  .c-pri{justify-self:start;text-align:left;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-  .c-pri .loc-inline{margin:0}
-  .help dl{grid-template-columns:1fr;gap:2px}.help dd{margin-bottom:8px}
+@media (max-width:760px){
+  .product,.brandsep{display:none}
+  .tiles{gap:8px}.tile{padding:10px 12px}.tile .n{font-size:22px}.tile .l{font-size:12px;line-height:1.35;margin:0}.tile .d{display:none}
+  .hero .wrap{padding-top:22px;padding-bottom:58px}
+  .cols{grid-template-columns:minmax(0,1fr);gap:26px 0}
+  .toolbar{flex-wrap:wrap;position:static}
+  .search{flex:1 1 100%;max-width:none}
+  .toolbar .btn,.toolbar select,.toolbar input[type=search]{height:40px}.search .ic{top:12px}
+  .sort>span,#export-btn>span{display:none}#export-btn{width:40px;padding:0}
+  .sort{flex:0 1 112px;min-width:0}.sort select{width:100%}
+  .menu{position:static}
+  .menu-pop,.filter-pop{left:8px;right:8px;top:auto;width:auto}
+  .toolbar{position:relative}.menu-pop{top:calc(100% + 4px)}
+  .lead{grid-template-columns:auto auto minmax(0,1fr) 40px;grid-template-areas:"co co co co" "pri pri pri pri" "ct ct ct ct" "nx nx nx nx" "st fu . do";gap:6px 8px;padding-top:14px;padding-bottom:12px}
+  .co{font-size:15px}
+  .next{-webkit-line-clamp:2}
+  .ctl,.lp-do .ctl,.copy,.seg button{height:40px}.ctl.none{border-color:var(--line);margin:0;padding:0 10px}
+  .c-do .btn,.lp-nav .btn{height:40px}.c-do .btn,.lp-nav .icon-btn{width:40px}.c-do .btn{border-color:var(--line)}
+  .cp{padding:6px 4px}
+  .panel{padding:18px 16px 24px}
+  .note{grid-template-columns:minmax(0,1fr) auto}.note .d{grid-column:1/-1}
+  .pop,.pop.wide{left:8px!important;right:8px;top:auto!important;bottom:8px;width:auto;max-width:none}
+  .pop .btn,.pop input:not([type=checkbox]),.pop .pop-item{min-height:42px}.tick .check{padding:7px 0}
+  input,select,textarea{font-size:16px}
 }
-
-/* detail panel */
-.scrim{position:fixed;inset:0;background:rgba(10,15,20,.38);opacity:0;pointer-events:none;transition:opacity .15s;z-index:9}
-.scrim.open{opacity:1;pointer-events:auto}
-.drawer{position:fixed;top:0;right:0;height:100%;width:min(620px,100vw);background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;overflow-x:hidden;transform:translateX(100%);transition:transform .18s ease;z-index:10;visibility:hidden;overscroll-behavior:contain}
-.drawer.open{transform:none;visibility:visible}
-.dh{position:sticky;top:0;background:var(--panel);padding:16px 20px 12px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:start;z-index:1}
-.dh h2{font-size:20px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--ink);margin:0 0 6px;overflow-wrap:anywhere}
-.dh .sub{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
-.db{padding:4px 20px 32px}
-.sec{padding:16px 0;border-bottom:1px solid var(--line)}
-.sec:last-child{border-bottom:0}
-.sec h3{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);margin:0 0 8px}
-.sec p{margin:0 0 8px;overflow-wrap:anywhere}
-.callout{background:var(--accent-soft);border-left:3px solid var(--accent);border-radius:8px;padding:12px 14px;font-weight:500}
-.person{padding:10px 0;border-top:1px dashed var(--line);overflow-wrap:anywhere}.person:first-child{border-top:0;padding-top:0}
-.line{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
-.copy{border:1px solid var(--line);background:var(--panel);border-radius:6px;font-size:11px;padding:1px 8px;color:var(--mute)}
-.dims{display:grid;gap:10px}
-.dim{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) 48px;gap:4px 10px;align-items:center;font-size:13px}
-.dim .t{height:6px;border-radius:3px;background:var(--line);overflow:hidden}.dim .t i{display:block;height:100%;background:var(--accent)}
-.dim .n{text-align:right;font-variant-numeric:tabular-nums}
-.dim .ev{grid-column:1/-1;font-size:12px;color:var(--mute);overflow-wrap:anywhere}
-ul.clean{list-style:none;margin:0;padding:0}ul.clean li{padding:4px 0;overflow-wrap:anywhere}
-@media (max-width:640px){.dh{padding:14px 16px 10px}.db{padding:4px 16px 28px}.dim{grid-template-columns:minmax(0,1fr) 44px}.dim .t{grid-column:1/-1;grid-row:2}}
-@media print{.filters,.drawer,.scrim,#help-toggle,.tiles{display:none!important}body{background:#fff}.lead{break-inside:avoid}}
-@media (prefers-reduced-motion:reduce){.drawer,.scrim{transition:none}}
+@media print{
+  :root{--bg:#fff;--panel:#fff;--panel2:#F4F5F8;--ink:#111;--ink2:#333;--mute:#555;--line:#ccc;--accent:#004AAD;--accent-soft:#EEF3FB}
+  body{background:#fff;font-size:12px}
+  .hero,.tb-actions,.tiles,.toolbar,.active,.session,.tabs,.lp-nav,.lp-do,.no-print,.dlg,.pop,.toast,.copy,.btn,.ctl .ic,.cp .ic{display:none!important}
+  .topbar{border:0}.page{margin-top:0;gap:10px}.card{box-shadow:none;border:0}
+  .printhead{display:block;font-size:16px;font-weight:600;margin:6px 0 10px}
+  .ctl{border:0;padding:0;background:none}
+  .lhead{display:grid}.lhead,.lead{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1.05fr) minmax(0,1.3fr) minmax(0,.9fr) minmax(0,1.8fr);grid-template-areas:none;gap:10px;padding-left:0;padding-right:0;break-inside:avoid;font-size:11px}.lead>div{grid-area:auto!important}
+  .c-do,.lhead>:last-child{display:none}.badge.A{border:1px solid #004AAD;background:none;color:#004AAD}
+  .panel{display:none!important;padding:0}.panel.print{display:block!important;margin-top:14px}
+  .c-pri{display:block}.nums{white-space:normal;margin-top:2px}.ctl{white-space:normal;height:auto;text-align:left;font-size:11.5px}.ctl.none,summary .ic{display:none!important}.next{-webkit-line-clamp:4}.co{font-size:12.5px}
+  .cols{grid-template-columns:1.6fr 1fr;gap:0 24px}
+  #p-script .cols{display:block}#p-script .cols>div:last-child{columns:2;column-gap:28px;margin-top:18px}
+  .sec,.say,.fold{break-inside:avoid}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<main class="page">
-  <header class="head">
-    <div>
-      <h1 id="title">Leads</h1>
-      <div class="meta" id="meta"></div>
+<header class="topbar">
+  <div class="wrap">
+    <img class="logo" id="logo" alt="" hidden>
+    <span class="brandname" id="brandname" hidden></span>
+    <span class="brandsep" id="brandsep" aria-hidden="true" hidden></span>
+    <span class="product">Lead workspace</span>
+    <div class="tb-actions">
+      <button class="btn" id="changes-btn" title="Save your changes to the lead list (E)">Export changes</button>
+      <button class="btn icon-btn" id="keys-btn" title="Help and shortcuts (?)" aria-label="Help and keyboard shortcuts"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.3a2.6 2.6 0 1 1 3.7 2.4c-.8.4-1.2.9-1.2 1.8M12 16.8v.1"/></svg></button>
     </div>
-    <button class="btn" id="help-toggle" aria-expanded="false" aria-controls="help">How to read this</button>
-  </header>
+  </div>
+</header>
 
-  <section class="card help" id="help" hidden aria-label="How to read this page">
-    <dl>
-      <dt>Priority A</dt><dd>Strong match, reliable contact details and a reason to reach out now. Start here.</dd>
-      <dt>Priority B</dt><dd>Good match with usable contact details, but no clear timing reason yet.</dd>
-      <dt>Needs research</dt><dd>Promising, but something important is missing (a contact, a website, proof of fit). Not ready to contact.</dd>
-      <dt>Fit</dt><dd>0–100: how well the company matches who you sell to (area, industry, size, need).</dd>
-      <dt>Data</dt><dd>0–100: how reliable the company and contact details are, and how they were checked.</dd>
-      <dt>Timing</dt><dd>0–100: recent, dated news suggesting now is a good time (new branch, hiring, a project). Older news counts less.</dd>
-    </dl>
-    <p>Click a company for the evidence, contacts and sources behind it. Nobody on this list has been contacted. Press <b>/</b> to search.</p>
-  </section>
+<section class="hero" id="hero">
+  <svg class="arcs" viewBox="0 0 760 760" fill="none" aria-hidden="true">
+    <circle cx="380" cy="380" r="380" fill="#004AAD" opacity=".55"/><circle cx="430" cy="440" r="320" fill="#003D91" opacity=".7"/>
+    <circle cx="480" cy="500" r="260" fill="#002E70" opacity=".85"/><circle cx="530" cy="560" r="200" fill="#001F4D"/>
+  </svg>
+  <div class="wrap">
+    <div class="eyebrow" id="eyebrow">Sales workspace</div>
+    <h1 id="title">All leads</h1>
+    <div class="accent"><span id="accent">Research, follow up, close the loop.</span></div>
+    <div class="meta" id="meta"></div>
+  </div>
+</section>
 
+<div class="wrap">
+<main class="page" id="list-view">
   <section class="tiles" id="tiles" aria-label="Summary"></section>
   <div id="session"></div>
-
-  <section class="card filters" role="search" aria-label="Filters">
-    <div class="frow">
-      <div class="search">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input type="search" id="f-q" placeholder="Search companies, people, notes" aria-label="Search">
-      </div>
-      <select id="f-job" aria-label="Session"></select>
-      <select id="f-city" aria-label="City"></select>
-      <select id="f-sort" aria-label="Sort by">
-        <option value="">Sort: best first</option>
-        <option value="fit">Sort: fit</option>
-        <option value="data">Sort: data</option>
-        <option value="signals">Sort: timing</option>
-        <option value="company">Sort: name A–Z</option>
-        <option value="researched">Sort: newest research</option>
-      </select>
-      <button class="btn" id="more-toggle" aria-expanded="false" aria-controls="more">More filters</button>
-      <button class="btn primary" id="csv">Download CSV</button>
-    </div>
-    <div class="more" id="more">
-      <label class="field">Industry <select id="f-ind"></select></label>
-      <label class="field">Status <select id="f-status"></select></label>
-      <label class="field">Fit at least <input type="number" id="f-fit" min="0" max="100" step="5" inputmode="numeric" placeholder="0–100"></label>
-      <label class="field">Data at least <input type="number" id="f-data" min="0" max="100" step="5" inputmode="numeric" placeholder="0–100"></label>
-      <label class="check"><input type="checkbox" id="f-named"> Has a named person</label>
-      <label class="check"><input type="checkbox" id="f-email"> Has an email</label>
-      <label class="check"><input type="checkbox" id="f-out"> Not confirmed in the target city</label>
-      <input type="hidden" id="f-tier">
-    </div>
-    <div class="bar-bottom">
-      <span class="count" id="count" aria-live="polite"></span>
-      <div class="active" id="chips"></div>
-    </div>
-  </section>
-
+  <div class="printhead" id="printhead"></div>
   <section class="card list" aria-label="Leads">
-    <div class="lhead" aria-hidden="true"><div>Company</div><div>Location</div><div>Priority</div><div>Scores</div><div>Contact</div><div>Next step</div></div>
+    <div class="toolbar" role="search" aria-label="Search and filters">
+      <div class="search">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="search" id="f-q" placeholder="Search leads and notes" title="Press / to search" aria-label="Search companies, people and notes">
+      </div>
+      <span class="count" id="count" aria-live="polite"></span>
+      <label class="sort"><span>Sort</span><select id="f-sort" aria-label="Sort by">
+        <option value="">Best first</option>
+        <option value="due">Follow-up date</option>
+        <option value="fit">Fit score</option>
+        <option value="data">Data score</option>
+        <option value="signals">Timing score</option>
+        <option value="company">Name A–Z</option>
+        <option value="researched">Newest research</option>
+      </select></label>
+      <div class="menu" id="filter-menu">
+        <button class="btn" id="filter-btn" aria-expanded="false" aria-controls="filter-pop"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filters<span class="nbadge" id="filter-n" hidden></span></button>
+        <div class="card menu-pop filter-pop" id="filter-pop" role="group" aria-label="Filters" hidden>
+          <div class="filter-grid">
+            <label class="field" id="job-field">Session <select id="f-job"></select></label>
+            <label class="field">Status <select id="f-status"></select></label>
+            <label class="field">City <select id="f-city"></select></label>
+            <label class="field">Industry <select id="f-ind"></select></label>
+          </div>
+          <input type="hidden" id="f-tier"><input type="hidden" id="f-due">
+          <div class="line" style="justify-content:space-between"><button class="link" id="filter-clear">Clear filters</button><button class="btn sm primary" id="filter-done">Done</button></div>
+        </div>
+      </div>
+      <div class="menu" id="export-menu">
+        <button class="btn" id="export-btn" aria-label="Export" aria-expanded="false" aria-controls="export-pop"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-4-4 4 4 4-4M5 20h14"/></svg><span>Export</span></button>
+        <div class="card menu-pop" id="export-pop" role="group" aria-label="Export" hidden>
+          <button data-x="csv">Download CSV<span>The leads shown, with your changes</span></button>
+          <button data-x="json">Download JSON<span>The leads shown, full detail</span></button>
+          <button data-x="print">Print list<span>A clean table of the leads shown</span></button>
+          <button data-x="changes">Your changes<span>Send status, notes and follow-ups to the repository</span></button>
+        </div>
+      </div>
+    </div>
+    <div class="active" id="chips"></div>
+    <div class="lhead" aria-hidden="true"><div>Company</div><div>Priority</div><div>Status</div><div>Contact</div><div>Follow-up</div><div>Next step</div><div></div></div>
     <div id="rows" role="list"></div>
-    <div class="empty" id="empty" hidden><span id="empty-text">No leads match these filters.</span> <button class="link" id="empty-reset">Clear filters</button></div>
+    <div class="empty" id="empty" hidden><span id="empty-text"></span> <button class="link" id="empty-reset">Clear filters</button></div>
   </section>
 </main>
 
-<div class="scrim" id="scrim"></div>
-<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="d-title" aria-hidden="true">
-  <div class="dh"><div id="d-head"></div><button class="btn" id="close">Close</button></div>
-  <div class="db" id="detail"></div>
-</aside>
+<main class="page" id="lead-view" hidden>
+  <div class="lp-head" id="lp-head"></div>
+  <section class="card" aria-labelledby="lp-name">
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div id="panels"></div>
+  </section>
+</main>
+</div>
+
+<div class="pop" id="pop" role="dialog" tabindex="-1" hidden></div>
+<dialog class="dlg" id="dlg"><div class="card" id="dlg-body"></div></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script type="application/json" id="lead-data">__LEAD_DATA__</script>
 <script>
+'use strict';
 const D = JSON.parse(document.getElementById('lead-data').textContent);
 const L = D.leads;
+const BY_ID = new Map(L.map(l => [l.id, l]));
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeUrl = u => /^https?:\/\//i.test(u || '') ? u : null;
 const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
 const link = (u, t) => safeUrl(u) ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t || host(u))}</a>` : esc(t || '');
-const TIER = {A:'Priority A', B:'Priority B', research_queue:'Needs research', disqualified:'Not a fit'};
+const TIER = {A:'Priority A', B:'Priority B', research_queue:'Needs research', disqualified:'Not a fit', disqualify:'Not a fit'};
 const STATUS = {qualified:'Qualified', research_queue:'Needs research', needs_human_review:'Needs your review',
   approved_for_outreach:'Approved to contact', contacted:'Contacted', responded:'Responded', disqualified:'Not a fit',
   discovered:'Found', company_researched:'Researched', contact_identified:'Contact found', enrichment_pending:'Enriching',
-  contact_data_checked:'Contact checked', stale:'Out of date'};
+  contact_data_checked:'Contact checked', stale:'Out of date', suppressed:'Do not contact'};
+const OUTREACH = new Set(['approved_for_outreach', 'contacted', 'responded']);
 const HOW = {added:'New', updated:'Updated', seen:'Already known'};
 const SIGNAL = {expansion:'Expansion', relevant_hiring:'Hiring', initiative_partnership:'Project or partnership',
   stated_problem:'Stated problem', rfp_or_request:'Tender or request', inbound_or_referral:'Enquiry or referral'};
 const VERIF = {source_found:'published', domain_checked:'domain accepts mail', syntax_checked:'format only',
-  deliverability_checked:'mailbox checked', not_checked:'not checked', phone_format_checked:'format only'};
+  deliverability_checked:'mailbox checked', not_checked:'not checked', phone_format_checked:'format only',
+  company_confirmed:'confirmed by the company', provider_asserted:'from a data provider', conflicting:'sources disagree', stale:'out of date'};
+const PERM = {not_reviewed:'Not reviewed yet', permitted:'Permitted', opted_out:'Opted out: do not contact', do_not_contact:'Do not contact'};
+const BLOCKED = new Set(['opted_out', 'do_not_contact']);
 const human = s => String(s || '').replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
 const tl = t => TIER[t] || human(t) || '—';
+const sl = s => STATUS[s] || human(s) || '—';
+const T = D.transitions || {};
 
-/* ---------- controls ---------- */
+/* ---------- local store: changes and profile ---------- */
+const KEY = 'sz-leads:' + (D.data_id || 'default');
+let S = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })();
+S.changes = Array.isArray(S.changes) ? S.changes : [];
+S.profile = S.profile || {};
+const applied = new Set(D.applied || []);
+const REJECTED = D.rejected || {};
+const before = S.changes.length;
+// a session report holds only its own leads: keep changes made to others on the main dashboard
+S.changes = S.changes.filter(c => !applied.has(c.id) && (D.focus_job || BY_ID.has(c.lead_id)));
+const cleared = before - S.changes.length;
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('Could not save in this browser (storage blocked)'); } }
+save();
+function addChange(c) {  // returns an undo function
+  const id = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const old = c.type === 'follow_up' ? S.changes.filter(x => x.type === 'follow_up' && x.lead_id === c.lead_id) : [];  // latest date wins
+  S.changes = S.changes.filter(x => !old.includes(x));
+  S.changes.push(Object.assign({id, at: new Date().toISOString()}, c));
+  save(); refresh();
+  return () => {
+    if (!S.changes.some(x => x.id === id)) return;
+    S.changes = [...S.changes.filter(x => x.id !== id), ...old].sort((a, b) => a.at.localeCompare(b.at));
+    save(); refresh();
+  };
+}
+function dropChange(id) { S.changes = S.changes.filter(c => c.id !== id); save(); refresh(); }
+const changesFor = id => S.changes.filter(c => c.lead_id === id);
+
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const TODAY = ymd(new Date());
+const plusDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return ymd(d); };
+const WEEK = plusDays(7);
+const niceDate = s => { if (!s) return ''; const d = new Date(s + 'T00:00:00'); return isNaN(d) ? s : d.toLocaleDateString(undefined, {day: 'numeric', month: 'short', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric'}); };
+
+const sameContact = (a, b) => ['name', 'email', 'phone'].every(k => (a[k] || '') === (b[k] || ''));
+/* the lead as it is now: repository data + this browser's pending changes */
+function eff(l) {
+  const ch = changesFor(l.id);
+  let status = l.status, fu = l.follow_up && l.follow_up.due ? l.follow_up : null;
+  const notes = [];
+  for (const c of ch) {
+    if (REJECTED[c.id]) continue;  // the repository refused it: show it in the changes list only
+    if (c.type === 'status') { status = c.to; if (c.note) notes.push({date: c.at.slice(0, 10), text: `${sl(c.from)} → ${sl(c.to)}: ${c.note}`, id: c.id}); }
+    if (c.type === 'note') notes.push({date: c.at.slice(0, 10), text: c.note, id: c.id});
+    if (c.type === 'follow_up') fu = c.due ? {due: c.due, action: c.action, local: true} : null;
+  }
+  const ok = ch.filter(c => c.approval && !REJECTED[c.id]).flatMap(c => c.approval.contacts);
+  const contacts = !ok.length ? l.contacts : l.contacts.map(c => ok.some(k => sameContact(k, c)) ? Object.assign({}, c, {permission: 'permitted'}) : c);
+  const blocked = l.do_not_contact;
+  return Object.assign({}, l, {status, fu, contacts, localNotes: notes, pending: ch.length, blocked,
+    outreachOff: blocked || status === 'disqualified'});
+}
+function dueClass(fu) { if (!fu || !fu.due) return 'none'; return fu.due < TODAY ? 'over' : fu.due === TODAY ? 'today' : fu.due <= WEEK ? 'week' : 'later'; }
+function moves(e) {
+  if (e.status === 'suppressed') return [];
+  let m = new Set([...(T[e.status] || []), 'disqualified']);
+  m.delete(e.status); m.delete('suppressed');
+  if (e.blocked) OUTREACH.forEach(s => m.delete(s));
+  return [...m];
+}
+
+/* ---------- filters ---------- */
 const uniq = a => [...new Set(a.filter(Boolean))].sort((x, y) => x.localeCompare(y));
 function fill(sel, all, values, label) {
   sel.innerHTML = `<option value="">${all}</option>` + values.map(v => `<option value="${esc(v)}">${esc(label ? label(v) : v)}</option>`).join('');
 }
-const jobs = Object.values(D.jobs).sort((a, b) => (b.created || '').localeCompare(a.created || '') || b.name.localeCompare(a.name));
+const jobs = Object.values(D.jobs || {}).sort((a, b) => (b.created || '').localeCompare(a.created || '') || b.name.localeCompare(a.name));
 fill($('f-job'), 'All sessions', jobs.map(j => j.name), n => `${n} · ${D.jobs[n].created}`);
 fill($('f-city'), 'All cities', uniq(L.flatMap(l => l.cities || [])));
 fill($('f-ind'), 'All industries', uniq(L.map(l => l.industry)));
-fill($('f-status'), 'Any status', uniq(L.map(l => l.status)), s => STATUS[s] || human(s));
-if (!jobs.length) $('f-job').hidden = true;
+fill($('f-status'), 'Any status', uniq(Object.keys(STATUS).filter(s => s !== 'suppressed')), sl);
+if (!jobs.length) $('job-field').hidden = true;
 
-const F = ['q','job','city','sort','tier','ind','status','fit','data','named','email','out'];
-const MORE = ['ind','status','fit','data','named','email','out'];
-const val = k => { const el = $('f-' + k); return el.type === 'checkbox' ? (el.checked ? '1' : '') : el.value; };
-function setVal(k, v) { const el = $('f-' + k); if (el.type === 'checkbox') el.checked = v === '1'; else el.value = v ?? ''; }
+const F = ['q','job','city','due','sort','tier','ind','status'];
+const val = k => $('f-' + k).value;
+function setVal(k, v) { $('f-' + k).value = v ?? ''; }
 
+let route = {lead: null, tab: 'overview'};
 function readState() {
   const h = new URLSearchParams(location.hash.slice(1));
   if (!location.hash && D.focus_job) h.set('job', D.focus_job);
   F.forEach(k => setVal(k, h.get(k)));
-  if (MORE.some(k => val(k) && k !== 'tier')) toggleMore(true);
+  route = {lead: h.get('lead'), tab: h.get('tab') || 'overview'};
+  closePop(false); menus(null);
 }
-function writeState() {
+function stateHash(extra) {
   const h = new URLSearchParams();
   F.forEach(k => { if (val(k)) h.set(k, val(k)); });
-  const s = h.toString();
+  if (extra) Object.entries(extra).forEach(([k, v]) => v && h.set(k, v));
+  return h.toString();
+}
+function writeState() {
+  const s = stateHash(route.lead ? {lead: route.lead, tab: route.tab !== 'overview' ? route.tab : ''} : null);
   try { history.replaceState(null, '', s ? '#' + s : location.pathname + location.search); } catch (e) { /* some file:// viewers */ }
 }
 
 const RANK = {A: 3, B: 2, research_queue: 1};
+let VIEW = [];
 function filtered() {
   const q = val('q').trim().toLowerCase();
-  const r = L.filter(l =>
+  const r = L.map(eff).filter(l =>
     (!val('job') || l.sessions[val('job')]) &&
     (!val('city') || (l.cities || []).includes(val('city'))) &&
     (!val('tier') || (val('tier') === 'review' ? l.status === 'needs_human_review' : l.tier === val('tier'))) &&
     (!val('ind') || l.industry === val('ind')) &&
     (!val('status') || l.status === val('status')) &&
-    (!val('fit') || (l.fit ?? 0) >= +val('fit')) &&
-    (!val('data') || (l.data ?? 0) >= +val('data')) &&
-    (!val('named') || l.has_named) &&
-    (!val('email') || l.email) &&
-    (!val('out') || l.outside_target.length) &&
-    (!q || [l.company, l.website, l.industry, l.category, l.city, l.notes, l.next, l.description,
-            ...l.contacts.map(c => `${c.name || ''} ${c.title || ''} ${c.email || ''}`)].join(' ').toLowerCase().includes(q)));
-  const k = val('sort');
-  const best = (a, b) => (RANK[b.tier] || 0) - (RANK[a.tier] || 0) || (b.fit + b.data) - (a.fit + a.data);
+    (!val('due') || dueClass(l.fu) === 'over' || (val('due') === 'due' && dueClass(l.fu) === 'today')) &&
+    (!q || [l.company, l.website, l.industry, l.category, l.city, ...(l.services || []), l.notes, l.next, l.description, l.id,
+            l.fu && l.fu.action, ...l.localNotes.map(n => n.text),
+            ...l.contacts.map(c => `${c.name || ''} ${c.title || ''} ${c.email || ''} ${c.phone || ''}`)].join(' ').toLowerCase().includes(q)));
+  const best = (a, b) => (RANK[b.tier] || 0) - (RANK[a.tier] || 0) || ((b.fit || 0) + (b.data || 0)) - ((a.fit || 0) + (a.data || 0));
   const by = {
+    due: (a, b) => (a.fu ? a.fu.due : '9999').localeCompare(b.fu ? b.fu.due : '9999') || best(a, b),
     fit: (a, b) => (b.fit ?? -1) - (a.fit ?? -1) || best(a, b),
     data: (a, b) => (b.data ?? -1) - (a.data ?? -1) || best(a, b),
     signals: (a, b) => (b.signals ?? -1) - (a.signals ?? -1) || best(a, b),
     company: (a, b) => String(a.company).localeCompare(String(b.company)),
-    researched: (a, b) => String(b.researched).localeCompare(String(a.researched)) || best(a, b)}[k] || best;
+    researched: (a, b) => String(b.researched).localeCompare(String(a.researched)) || best(a, b)}[val('sort')] || best;
   return r.sort(by);
 }
 
-/* ---------- render ---------- */
+/* ---------- list view ---------- */
+const icon = (p, cls) => `<svg class="ic ${cls || ''}" viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
+const IC = {chev: icon('<path d="m6 9 6 6 6-6"/>'), right: icon('<path d="m9 6 6 6-6 6"/>', 'tw'), back: icon('<path d="m15 6-6 6 6 6"/>'),
+  up: icon('<path d="m6 15 6-6 6 6"/>'), cal: icon('<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>'),
+  note: icon('<path d="M5 19h14M6.5 15.5 7 12l8.5-8.5 3 3L10 15z"/>'), mail: icon('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/>'),
+  phone: icon('<path d="M5 4h4l1.5 4.5L8 10a12 12 0 0 0 6 6l1.500-2.500L20 15v4a1 1 0 0 1-1 1A15 15 0 0 1 4 5a1 1 0 0 1 1-1z"/>'),
+  x: icon('<path d="M6 6l12 12M18 6 6 18"/>'), print: icon('<path d="M7 9V4h10v5M7 17H4v-7h16v7h-3M7 14h10v6H7z"/>')};
 function tiles(base) {
   const items = [
-    ['A', 'A', 'Priority A', 'Contact these first', base.filter(l => l.tier === 'A').length],
-    ['B', 'B', 'Priority B', 'Good fit, no timing yet', base.filter(l => l.tier === 'B').length],
-    ['research_queue', 'Q', 'Needs research', 'Missing key facts', base.filter(l => l.tier === 'research_queue').length],
-    ['review', 'R', 'Needs your review', 'Something to confirm', base.filter(l => l.status === 'needs_human_review').length]];
-  $('tiles').innerHTML = items.map(([k, c, lab, d, n]) =>
-    `<button class="card tile ${c}" data-k="${k}" aria-pressed="${val('tier') === k}"><span class="n">${n}</span><span class="l">${lab}</span><span class="d">${d}</span></button>`).join('');
-  $('tiles').querySelectorAll('.tile').forEach(t => t.onclick = () => { setVal('tier', val('tier') === t.dataset.k ? '' : t.dataset.k); render(); });
+    ['tier', 'A', 'A', 'Priority A', 'Contact these first', base.filter(l => l.tier === 'A').length],
+    ['tier', 'B', 'B', 'Priority B', 'Good fit, no timing yet', base.filter(l => l.tier === 'B').length],
+    ['tier', 'research_queue', 'Q', 'Needs research', 'Missing key facts', base.filter(l => l.tier === 'research_queue').length],
+    ['tier', 'review', 'R', 'Needs your review', 'Something to confirm', base.filter(l => l.status === 'needs_human_review').length],
+    ['due', 'due', 'D', 'Follow-ups due', 'Today or earlier', base.filter(l => ['over', 'today'].includes(dueClass(l.fu))).length],
+    ['due', 'overdue', 'O', 'Overdue', 'Past the follow-up date', base.filter(l => dueClass(l.fu) === 'over').length]];
+  $('tiles').innerHTML = items.map(([f, k, c, lab, d, n]) =>
+    `<button class="card tile ${c === 'O' && n ? 'hot' : ''}" data-f="${f}" data-k="${k}" aria-pressed="${val(f) === k}"><span class="n">${n}</span><span class="l">${lab}</span><span class="d">${d}</span></button>`).join('');
+  $('tiles').querySelectorAll('.tile').forEach(t => t.onclick = () => {
+    const {f, k} = t.dataset, on = val(f) === k;
+    setVal('tier', ''); setVal('due', ''); if (!on) setVal(f, k);  // one tile at a time
+    render(); $('tiles').querySelector(`[data-k="${k}"]`).focus();
+  });
 }
-
 function sessionPanel(base) {
-  const j = D.jobs[val('job')];
+  const j = (D.jobs || {})[val('job')];
   if (!j) { $('session').innerHTML = ''; return; }
+  const wasOpen = $('session').querySelector('details[open]');
   const how = a => base.filter(l => l.sessions[j.name] === a).length;
   const t = j.targets || {};
   const area = [t.city, t.country].filter(Boolean).join(', ') || 'No area limit';
   const wanted = t.sources || [], res = j.sources || {};
   const srcs = [...wanted, ...Object.keys(res).filter(s => !wanted.includes(s))];
   const out = base.filter(l => l.outside_target.includes(j.name)).length;
-  const open = j.steps.find(s => s.state !== 'done' && s.state !== 'skipped');
+  const open = (j.steps || []).find(s => s.state !== 'done' && s.state !== 'skipped');
   const stateLabel = {used: 'used', blocked: 'blocked', no_results: 'nothing found', skipped: 'not searched'};
   const fact = (k, v) => v ? `<div><dt>${k}</dt><dd>${v}</dd></div>` : '';
-  $('session').innerHTML = `<section class="card session" aria-label="About this session">
-    <div class="session-top"><h2>About this session</h2>
-      <span class="sub">${j.state === 'done' ? 'Finished' : 'In progress: ' + esc(human(open && open.step))} · ${esc(j.updated)}${j.standing_brief ? ' · scheduled brief ' + esc(j.standing_brief) : ''}</span></div>
-    <p class="brief">${esc(j.brief)}</p>
-    <dl class="facts">
-      ${fact('Area', esc(area))}${fact('Industry', esc(t.industry))}${fact('Company size', esc(t.size))}${fact('Wanted', esc(t.count))}
-      ${fact('Result', `${how('added')} new · ${how('updated')} updated · ${how('seen')} already known`)}
-      ${out ? fact('Check', `<span class="warn">${out} not confirmed in the target city</span>`) : ''}
-    </dl>
+  const result = [['added', 'new'], ['updated', 'updated'], ['seen', 'already known']].map(([k, w]) => how(k) ? `${how(k)} ${w}` : '').filter(Boolean).join(' · ') || 'no leads';
+  $('session').innerHTML = `<details class="card session" ${wasOpen ? 'open' : ''}>
+    <summary>${IC.right}<b>About this search</b><span>${result}</span>${out ? `<span class="warn">${out} outside the target city</span>` : ''}<span class="sub">${j.state === 'done' ? 'Finished' : 'In progress: ' + esc(human(open && open.step))}</span></summary>
+    <div class="body"><p style="margin:0;max-width:90ch">${esc(j.brief)}</p>
+    <dl class="facts">${fact('Area', esc(area))}${fact('Industry', esc(t.industry))}${fact('Company size', esc(t.size))}${fact('Wanted', esc(t.count))}${fact('Updated', esc(j.updated))}${fact('Scheduled brief', esc(j.standing_brief))}</dl>
     ${srcs.length ? `<div class="chips" aria-label="Sources">${srcs.map(s => { const r = res[s];
       const cls = r && r.state === 'used' ? 'ok' : (r && r.state !== 'skipped') ? 'bad' : '';
-      return `<span class="chip ${cls}" title="${esc(r && r.note || '')}">${esc(s)}: ${esc(r ? stateLabel[r.state] || r.state : 'not recorded')}</span>`; }).join('')}</div>` : ''}
-  </section>`;
+      return `<span class="chip ${cls}" title="${esc(r && r.note || '')}">${esc(s)}: ${esc(r ? stateLabel[r.state] || r.state : 'not recorded')}</span>`; }).join('')}</div>` : ''}</div>
+  </details>`;
 }
-
 function chips() {
-  const lab = {q: v => `“${v}”`, job: v => v, city: v => v, sort: () => null, tier: v => v === 'review' ? 'Needs your review' : tl(v),
-    ind: v => v, status: v => STATUS[v] || human(v), fit: v => `Fit ≥ ${v}`, data: v => `Data ≥ ${v}`,
-    named: () => 'Named person', email: () => 'Has email', out: () => 'Not confirmed in target city'};
+  const lab = {q: v => v, job: v => v, city: v => v, ind: v => v, status: v => sl(v), sort: () => null,
+    tier: v => v === 'review' ? 'Needs your review' : tl(v), due: v => v === 'overdue' ? 'Overdue' : 'Follow-ups due'};
   const act = F.filter(k => val(k) && lab[k](val(k)) && !(k === 'job' && D.focus_job && val(k) === D.focus_job));
-  $('chips').innerHTML = act.map(k => `<button data-k="${k}" title="Remove filter">${esc(lab[k](val(k)))}</button>`).join('') +
-    (act.length > 1 ? '<button class="link" id="clear-all">Clear all</button>' : '');
+  const n = act.filter(k => ['job', 'city', 'ind', 'status'].includes(k)).length;
+  $('filter-n').hidden = !n; $('filter-n').textContent = n;
+  $('chips').innerHTML = act.filter(k => k !== 'q').map(k => `<button data-k="${k}" aria-label="Remove filter: ${esc(lab[k](val(k)))}"><span class="one">${esc(lab[k](val(k)))}</span>${IC.x}</button>`).join('') +
+    (act.filter(k => k !== 'q').length > 1 ? '<button class="link" id="clear-all">Clear all</button>' : '');
   $('chips').querySelectorAll('button[data-k]').forEach(b => b.onclick = () => { setVal(b.dataset.k, ''); render(); });
   const ca = $('clear-all'); if (ca) ca.onclick = reset;
 }
-
-const LEVEL = {Fit: [80, 65], Data: [75, 60], Timing: [15, 1]};
-function bar(label, v) {
-  const [g, o] = LEVEL[label]; const lv = (v || 0) >= g ? 'good' : (v || 0) >= o ? 'ok' : 'low';
-  return `<div class="sc ${lv}" title="${label}: ${v ?? 0} of 100"><span>${label}</span><span class="t"><i style="width:${Math.max(0, Math.min(100, v || 0))}%"></i></span><b>${v ?? '–'}</b></div>`;
+const stCls = s => OUTREACH.has(s) ? (s === 'approved_for_outreach' ? 'out' : 'won') : s === 'disqualified' ? 'dead' : '';
+const isLocal = (l, type) => changesFor(l.id).some(c => c.type === type && !REJECTED[c.id]);
+const DOT = '<span class="dot" title="Changed here, not in the repository yet"></span>';
+const fuWhen = fu => { const c = dueClass(fu); return c === 'over' ? `${niceDate(fu.due)}, late` : c === 'today' ? 'Today' : niceDate(fu.due); };
+const nums = l => `Fit <b>${l.fit ?? '–'}</b> · Data <b>${l.data ?? '–'}</b> · Timing <b>${l.signals ?? '–'}</b>`;
+/* the same two controls on a list row and on the lead page */
+function stCtl(l, label) {
+  return `<button class="ctl ${stCls(l.status)}" data-act="status" aria-haspopup="dialog" aria-label="Status: ${esc(sl(l.status))}. Change" ${moves(l).length ? 'title="Change status (S)"' : 'disabled'}>${isLocal(l, 'status') ? DOT : ''}${label ? '<i>Status</i>' : ''}<span>${esc(sl(l.status))}</span>${moves(l).length ? IC.chev : ''}</button>`;
 }
+function fuCtl(l, label) {
+  if (l.blocked) return `<span class="flag">Do not contact</span>`;
+  const c = dueClass(l.fu);
+  const tip = l.fu ? (l.fu.action || 'Change follow-up') : 'Set a follow-up (F)';
+  return `<button class="ctl ${c}" data-act="fu" aria-haspopup="dialog" title="${esc(tip)}" aria-label="Follow-up: ${l.fu ? esc(fuWhen(l.fu)) : 'not set'}. Change">${isLocal(l, 'follow_up') ? DOT : IC.cal}${label && l.fu ? '<i>Follow-up</i>' : ''}<span>${l.fu ? esc(fuWhen(l.fu)) : label ? 'Set follow-up' : 'Set date'}</span></button>`;
+}
+const copyVal = (v, ic, off) => !v ? '' : off ? `<span class="cp"><span>${esc(v)}</span></span>` : `<button class="cp" data-copy="${esc(v)}" title="Copy ${esc(v)}">${ic}<span>${esc(v)}</span></button>`;
 function row(l) {
   const more = (l.cities || []).length > 1 ? ` +${l.cities.length - 1}` : '';
-  const flags = [l.status === 'needs_human_review' ? 'Needs your review' : '', l.outside_target.length ? 'Not confirmed in target city' : '']
-    .filter(Boolean).map(f => `<span class="warn">${f}</span>`).join('');
-  return `<button class="lead t-${esc(l.tier)}" role="listitem" data-id="${esc(l.id)}" aria-label="${esc(l.company)}, ${esc(tl(l.tier))}: open details">
-    <div class="c-co"><div class="co">${esc(l.company)}</div>
-      <div class="sub one" title="${esc(l.industry || '')}">${esc(host(l.website) || 'no website')}${l.industry ? ' · ' + esc(l.industry) : ''}</div>
-      ${flags ? `<div class="flags">${flags}</div>` : ''}</div>
-    <div class="c-loc">${esc(l.city || '—')}<span class="sub">${more}</span></div>
-    <div class="c-pri"><span class="badge ${esc(l.tier)}">${esc(tl(l.tier))}</span><span class="loc-inline">${esc(l.city || '')}${more}</span></div>
-    <div class="c-sc"><span class="lbl">Scores</span><div class="scores">${bar('Fit', l.fit)}${bar('Data', l.data)}${bar('Timing', l.signals)}</div></div>
-    <div class="c-ct"><span class="lbl">Contact</span><div class="who">${esc(l.has_named ? l.contact : 'General contact only')}</div>
-      ${l.has_named && l.contact_title ? `<div class="sub">${esc(l.contact_title)}</div>` : ''}
-      <div class="reach">${l.email ? `<span><i aria-hidden="true">@</i>${esc(l.email)}</span>` : ''}${l.phone ? `<span><i aria-hidden="true">☎</i>${esc(l.phone)}</span>` : ''}${!l.email && !l.phone ? '<span class="warn">No email or phone yet</span>' : ''}</div></div>
-    <div class="c-nx"><span class="lbl">Next step</span><div class="next">${esc(l.next || '—')}</div></div>
-  </button>`;
+  return `<div class="lead" role="listitem" data-id="${esc(l.id)}">
+    <div class="c-co"><button class="co" data-open>${esc(l.company)}</button>
+      <div class="sub one" title="${esc(l.industry || '')}">${esc(l.city || 'City unknown')}${more}${l.industry ? ' · ' + esc(l.industry) : ''}</div>
+      ${l.outside_target.length ? '<span class="flag w">Outside target city</span>' : ''}</div>
+    <div class="c-pri"><span class="badge ${esc(l.tier)}">${esc(tl(l.tier))}</span><div class="nums" title="Match with who you sell to · reliability of the details · recent news. All out of 100.">${nums(l)}</div></div>
+    <div class="c-st">${stCtl(l)}</div>
+    <div class="c-ct"><div class="who one" title="${esc(l.contact_title || '')}">${l.has_named ? esc(l.contact) : '<span class="sub">No named person yet</span>'}</div>
+      <div class="reach">${copyVal(l.phone || l.email, l.phone ? IC.phone : IC.mail, l.blocked)}${l.phone && l.email && !l.blocked ? `<button class="cp" data-copy="${esc(l.email)}" title="Copy ${esc(l.email)}" aria-label="Copy email ${esc(l.email)}">${IC.mail}</button>` : ''}${!l.email && !l.phone ? '<span class="sub">No email or phone yet</span>' : ''}</div></div>
+    <div class="c-fu">${fuCtl(l)}</div>
+    <div class="c-nx"><div class="next" title="${esc(l.next || '')}">${esc(l.next || '')}</div></div>
+    <div class="c-do"><button class="btn icon-btn" data-act="note" aria-haspopup="dialog" title="Add a note (N)" aria-label="Add a note to ${esc(l.company)}">${IC.note}${isLocal(l, 'note') ? DOT : ''}</button></div>
+  </div>`;
 }
 function render() {
-  writeState();
-  const base = L.filter(l => !val('job') || l.sessions[val('job')]);
-  const rows = filtered();
+  route.lead = null; writeState();
+  const base = L.map(eff).filter(l => !val('job') || l.sessions[val('job')]);
+  VIEW = filtered();
   tiles(base); sessionPanel(base); chips();
-  $('rows').innerHTML = rows.map(row).join('');
-  $('empty').hidden = rows.length > 0;
+  [...$('f-status').options].forEach(o => { if (o.value) { const n = base.filter(l => l.status === o.value).length; o.textContent = `${sl(o.value)} (${n})`; o.hidden = !n && !o.selected; } });
+  $('rows').innerHTML = VIEW.map(row).join('');
+  $('empty').hidden = VIEW.length > 0;
   const none = !L.length;
-  $('empty-text').textContent = none ? 'No leads saved yet. Ask your agent to find some, for example "find 10 small clinics in Dubai".' : 'No leads match these filters.';
+  $('empty-text').textContent = none ? 'No leads saved yet. Ask your agent to find some, for example "find 10 small clinics in Dubai".' : 'No leads match.';
   $('empty-reset').hidden = none;
-  $('count').textContent = rows.length === base.length ? `${rows.length} lead${rows.length === 1 ? '' : 's'}` : `Showing ${rows.length} of ${base.length} leads`;
-  $('rows').querySelectorAll('.lead').forEach(b => b.onclick = () => detail(L.find(l => l.id === b.dataset.id), b));
+  $('count').textContent = VIEW.length === base.length ? `${VIEW.length} lead${VIEW.length === 1 ? '' : 's'}` : `${VIEW.length} of ${base.length} leads`;
+  $('printhead').textContent = `${$('title').textContent} · ${$('count').textContent} · printed ${niceDate(TODAY)}`;
+}
+$('rows').onclick = e => {
+  const r = e.target.closest('.lead'); if (!r) return;
+  const b = e.target.closest('[data-act],[data-copy]');
+  if (b && b.dataset.act) act(r.dataset.id, b.dataset.act, b);
+  else if (b) copy(b.dataset.copy);
+  else if (e.target.closest('[data-open]') || !String(getSelection())) openLead(r.dataset.id);
+};
+
+/* ---------- quick changes: one small menu, used by the list and the lead page ---------- */
+let POP = null;
+const TOUCH = matchMedia('(pointer:coarse)').matches;
+function placePop() {
+  if (!POP) return;
+  const p = $('pop'), r = POP.anchor.getBoundingClientRect();
+  if (r.bottom < 0 || r.top > innerHeight) { closePop(false); return; }
+  const top = r.bottom + 6 + p.offsetHeight > innerHeight - 8 ? r.top - 6 - p.offsetHeight : r.bottom + 6;
+  p.style.left = Math.max(8, Math.min(r.left, innerWidth - p.offsetWidth - 8)) + 'px';
+  p.style.top = Math.max(8, Math.min(top, innerHeight - p.offsetHeight - 8)) + 'px';
+}
+function openPop(anchor, title, html, first) {
+  const same = POP && POP.anchor === anchor;
+  closePop(false); if (same) return null;
+  const p = $('pop');
+  p.innerHTML = `<div class="pop-t">${title}</div>${html}`; p.setAttribute('aria-label', title); p.hidden = false;
+  POP = {anchor}; anchor.setAttribute('aria-expanded', 'true'); placePop();
+  const f = !TOUCH && first && p.querySelector(first); (f || p).focus({preventScroll: true});
+  return p;
+}
+function closePop(focus = true) {
+  if (!POP) return;
+  const a = POP.anchor; POP = null; $('pop').hidden = true; $('pop').classList.remove('wide'); $('pop').onchange = $('pop').onkeydown = null; $('pop').innerHTML = '';
+  a.removeAttribute('aria-expanded'); if (focus && a.isConnected) a.focus({preventScroll: true});
+}
+addEventListener('scroll', placePop, {passive: true}); addEventListener('resize', placePop);
+document.addEventListener('pointerdown', e => { if (POP && !$('pop').contains(e.target) && !POP.anchor.contains(e.target)) closePop(false); });
+$('pop').addEventListener('focusout', e => { if (POP && e.relatedTarget && !$('pop').contains(e.relatedTarget) && !POP.anchor.contains(e.relatedTarget)) closePop(false); });
+function change(c, msg) { closePop(false); const undo = addChange(c); toast(msg, undo); }
+
+const approvable = l => l.contacts.filter(c => !BLOCKED.has(c.permission));
+const canApprove = l => approvable(l).some(c => c.email || c.phone);
+/* the user's own sign-off; the repository checks it again, with the do-not-contact list, when changes are applied */
+function approveForm(l, p, note) {
+  const cs = approvable(l), reach = cs.filter(c => c.email || c.phone);
+  const title = `Approve contact with ${l.company}`;
+  p.setAttribute('aria-label', title); p.classList.add('wide');
+  p.innerHTML = `<div class="pop-t">${esc(title)}</div>
+    <fieldset class="tick"><legend>Who may be contacted?</legend>${cs.map((c, i) => `<label class="check"><input type="checkbox" name="who" value="${i}" ${reach.length === 1 && c === reach[0] ? 'checked' : ''}><span>${esc(c.name || 'General contact')}<small>${esc([c.phone, c.email].filter(Boolean).join(' · ') || 'No direct details')}</small></span></label>`).join('')}</fieldset>
+    <fieldset class="tick"><legend>Confirm</legend>
+      <label class="check"><input type="checkbox" id="ap-allowed"><span>I checked that the privacy and marketing rules allow this contact${l.compliance_note ? `<small>${esc(l.compliance_note)}</small>` : ''}</span></label>
+      <label class="check"><input type="checkbox" id="ap-optout"><span>As far as I know, they have not asked us to stop</span></label></fieldset>
+    <p class="sub" id="ap-hint" role="status"></p>
+    <div class="line" style="justify-content:flex-end"><button class="btn" id="ap-cancel">Cancel</button><button class="btn primary" id="ap-go">Approve</button></div>`;
+  const chosen = () => [...p.querySelectorAll('[name=who]:checked')].map(x => cs[+x.value]);
+  const missing = () => !chosen().some(c => c.email || c.phone) ? 'Choose someone with an email or phone.' :
+    !$('ap-allowed').checked || !$('ap-optout').checked ? 'Tick both confirmations.' : '';
+  const show = () => { $('ap-hint').textContent = missing() || 'Your do-not-contact list is checked again when you apply your changes.'; $('ap-go').disabled = !!missing(); };
+  p.onkeydown = null; p.onchange = show; show(); placePop();
+  p.querySelector('input').focus({preventScroll: true});
+  $('ap-cancel').onclick = () => closePop();
+  $('ap-go').onclick = () => {
+    if (missing()) return;
+    change({lead_id: l.id, type: 'status', from: l.status, to: 'approved_for_outreach', note, approval: {allowed: true, no_opt_out: true, by: S.profile.name || '',
+      contacts: chosen().map(c => ({name: c.name, email: c.email, phone: c.phone}))}}, `${l.company}: Approved to contact`);
+  };
+}
+let lastAct = null;  // where focus returns after a change redraws the page
+function act(id, kind, anchor) {
+  lastAct = [id, kind];
+  const l = eff(BY_ID.get(id));
+  if (kind === 'status') {
+    const reopen = l.status === 'disqualified';
+    const p = openPop(anchor, 'Move to', `<div class="items">${moves(l).map(s => {
+      const ask = s === 'approved_for_outreach' && !l.compliance_ok;
+      const off = ask && (l.approval === 'rejected' ? 'Rejected earlier. Ask your agent to review it' : canApprove(l) ? '' : 'Needs a contact with an email or phone');
+      return `<button class="pop-item" data-to="${s}" ${off ? 'disabled' : ''}>${esc(sl(s))}${ask ? `<span>${off || 'Opens a short checklist'}</span>` : ''}</button>`; }).join('')}</div>
+      <input id="pop-why" placeholder="Reason ${reopen ? '(needed to reopen)' : '(optional)'}" aria-label="Reason ${reopen ? '(needed to reopen)' : '(optional)'}">`, reopen ? '#pop-why' : '.pop-item:not([disabled])');
+    if (!p) return;
+    p.querySelectorAll('[data-to]').forEach(b => b.onclick = () => {
+      const to = b.dataset.to, note = $('pop-why').value.trim();
+      if (to === 'research_queue' && reopen && !note) { toast('Write a reason to reopen this lead'); $('pop-why').focus(); return; }
+      if (to === 'approved_for_outreach' && !l.compliance_ok) { approveForm(l, p, note); return; }
+      change({lead_id: id, type: 'status', from: l.status, to, note}, `${l.company}: ${sl(to)}`);
+    });
+    p.onkeydown = e => {
+      const it = [...p.querySelectorAll('.pop-item:not([disabled])')], i = it.indexOf(document.activeElement);
+      if (i < 0 || !['ArrowDown', 'ArrowUp'].includes(e.key)) return;
+      e.preventDefault(); it[(i + (e.key === 'ArrowDown' ? 1 : -1) + it.length) % it.length].focus();
+    };
+  } else if (kind === 'fu') {
+    if (l.blocked) return;
+    const p = openPop(anchor, 'Follow up', `
+      <input id="fu-what" value="${esc(l.fu && l.fu.action || '')}" placeholder="What to do (optional)" aria-label="What to do (optional)">
+      <div class="days">${[['Tomorrow', 1], ['In 3 days', 3], ['Next week', 7], ['In 2 weeks', 14]].map(([t, n]) => `<button class="btn" data-plus="${n}">${t}<span>${esc(new Date(plusDays(n) + 'T00:00:00').toLocaleDateString(undefined, {weekday: 'short', day: 'numeric', month: 'short'}))}</span></button>`).join('')}</div>
+      <div class="row"><input type="date" id="fu-date" value="${esc(l.fu ? l.fu.due : '')}" aria-label="Or pick a date"><button class="btn primary" id="fu-go">Save</button></div>
+      ${l.fu ? '<div class="line" style="justify-content:space-between"><button class="link" id="fu-ics">Add to calendar</button><button class="link" id="fu-clear" style="color:var(--alert)">Clear follow-up</button></div>' : ''}`, '#fu-what');
+    if (!p) return;
+    const set = due => change({lead_id: id, type: 'follow_up', due, action: $('fu-what').value.trim()}, `${l.company}: follow up ${niceDate(due)}`);
+    const save = () => { const d = $('fu-date').value; if (d) set(d); else { toast('Pick a day or a date'); $('fu-date').focus(); } };
+    p.onkeydown = e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); save(); } };
+    p.querySelectorAll('[data-plus]').forEach(b => b.onclick = () => set(plusDays(+b.dataset.plus)));
+    $('fu-go').onclick = save;
+    if (l.fu) {
+      $('fu-clear').onclick = () => change({lead_id: id, type: 'follow_up', due: null, action: ''}, `${l.company}: follow-up cleared`);
+      $('fu-ics').onclick = () => { ics(l); closePop(); };
+    }
+  } else {
+    const p = openPop(anchor, 'Add a note', `<textarea id="pop-note" rows="3" placeholder="What happened, and what's next" aria-label="Note"></textarea>
+      <div class="line" style="justify-content:space-between"><span class="sub"><kbd>Ctrl</kbd> <kbd>Enter</kbd></span><button class="btn primary" id="pop-add">Add note</button></div>`, 'textarea');
+    if (!p) return;
+    const add = () => { const t = $('pop-note').value.trim(); if (!t) { $('pop-note').focus(); return; } change({lead_id: id, type: 'note', note: t}, `${l.company}: note added`); };
+    $('pop-add').onclick = add;
+    p.onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); add(); } };
+  }
 }
 
-/* ---------- detail panel ---------- */
-let lastFocus = null;
+/* ---------- lead page ---------- */
+const TABS = [['overview', 'Overview'], ['script', 'Call script'], ['messages', 'Messages'], ['notes', 'Notes'], ['evidence', 'Evidence']];
+let lastListFocus = null;
+function openLead(id, tab) {
+  lastListFocus = id;
+  if (!VIEW.length) VIEW = filtered();
+  location.hash = stateHash({lead: id, tab: tab && tab !== 'overview' ? tab : ''});
+}
+function backToList() { route.lead = null; location.hash = stateHash(); if (!location.hash.slice(1)) showView(); }
+function showView() {
+  const lead = route.lead && BY_ID.get(route.lead);
+  $('list-view').hidden = !!lead; $('lead-view').hidden = !lead;
+  $('hero').hidden = !!lead;
+  if (lead) { renderLead(lead); window.scrollTo(0, 0); }
+  else {
+    render();
+    const b = lastListFocus && $('rows').querySelector(`[data-id="${CSS.escape(lastListFocus)}"] .co`);
+    if (b) { b.focus({preventScroll: true}); b.scrollIntoView({block: 'center'}); }
+  }
+  document.title = lead ? `${lead.company} · Leads` : $('title').textContent;
+}
+window.addEventListener('hashchange', () => { readState(); showView(); });
+
 function dims(list) {
-  return `<div class="dims">${list.map(d => `<div class="dim"><span>${esc(human(d.dim))}</span><span class="t"><i style="width:${d.max ? Math.round(100 * (d.points || 0) / d.max) : 0}%"></i></span><span class="n">${d.points ?? 0}/${d.max ?? '?'}</span>
+  if (!list || !list.length) return '<p class="sub">No breakdown recorded.</p>';
+  return `<div class="dims">${list.map(d => `<div class="dim"><span>${esc(human(d.dim))}</span><span class="n">${d.points ?? 0} of ${d.max ?? '?'}</span>
     ${d.evidence ? `<span class="ev">${esc(d.evidence)}</span>` : ''}</div>`).join('')}</div>`;
 }
-const copyBtn = v => v ? `<button class="copy" data-copy="${esc(v)}" aria-label="Copy ${esc(v)}">Copy</button>` : '';
-function detail(l, from) {
-  lastFocus = from || document.activeElement;
-  $('d-head').innerHTML = `<h2 id="d-title">${esc(l.company)}</h2>
-    <div class="sub"><span class="badge ${esc(l.tier)}">${esc(tl(l.tier))}</span><span>${esc(STATUS[l.status] || human(l.status))}</span><span>${link(l.website) || 'no website'}</span><span>${esc(l.id)}</span></div>`;
-  const sec = (t, body) => body ? `<section class="sec"><h3>${t}</h3>${body}</section>` : '';
-  $('detail').innerHTML =
-    sec('Next step', `<p class="callout">${esc(l.next || '—')}</p>${l.outside_target.length ? '<p class="warn">Not confirmed in the target city for this session.</p>' : ''}`) +
-    sec('Why it fits', l.service_fit.map(f => `<p><b>${esc(f.fact)}</b><br>${esc(f.implication)}<br><span class="sub">${f.level === 'company_specific' ? 'Evidence about this company' : 'Typical for this kind of business'}${f.confidence ? ' · ' + esc(f.confidence) + ' confidence' : ''}</span></p>`).join('')) +
-    sec('About', (l.description ? `<p>${esc(l.description)}</p>` : '') + (l.size ? `<p class="sub">Size: ${esc(l.size)}</p>` : '') + (l.parent ? `<p class="sub">Parent: ${esc(l.parent)}</p>` : '')) +
-    sec('Contacts', l.contacts.map(c => `<div class="person"><b>${esc(c.name || 'General contact')}</b>${c.title ? ' · ' + esc(c.title) : ''}
-      ${c.name && c.authority ? `<div class="sub">Decision power: ${esc(c.authority)}</div>` : ''}
-      ${c.email ? `<div class="line">${esc(c.email)}${copyBtn(c.email)}<span class="sub">${esc(VERIF[c.email_status] || human(c.email_status))}</span></div>` : ''}
-      ${c.phone ? `<div class="line">${esc(c.phone)}${copyBtn(c.phone)}<span class="sub">${esc(VERIF[c.phone_status] || human(c.phone_status))}</span></div>` : ''}
-      <div class="sub">Permission to contact: ${esc(human(c.permission) || 'Not reviewed')}</div></div>`).join('')) +
-    sec(`Timing signals · ${l.signals ?? 0}`, l.signal_list.length ? '<ul class="clean">' + l.signal_list.map(s =>
-      `<li><b>${esc(SIGNAL[s.type] || human(s.type))}</b> · ${esc(s.date || 'date unknown')}${s.url ? ' · ' + link(s.url, 'source') : ''}<br><span class="sub">${esc(s.summary)}</span></li>`).join('') + '</ul>' : '<p class="sub">No dated news found.</p>') +
-    sec(`Fit score · ${l.fit ?? 0}`, dims(l.fit_dims)) +
-    sec(`Data score · ${l.data ?? 0}`, dims(l.data_dims)) +
-    sec('Still unknown', l.unknowns.length ? '<ul class="clean">' + l.unknowns.map(u => `<li>${esc(u)}</li>`).join('') + '</ul>' : '') +
-    sec('Locations', l.locations.length ? '<ul class="clean">' + l.locations.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>' : '') +
-    sec('Notes', l.notes ? `<p class="sub">${esc(l.notes)}</p>` : '') +
-    sec('Sources', '<ul class="clean">' + l.sources.map(s => `<li>${link(s.url, s.name || host(s.url))} <span class="sub">· ${esc(human(s.type))}${s.date ? ' · ' + esc(s.date.slice(0, 10)) : ''}</span></li>`).join('') + '</ul>') +
-    sec('Sessions', '<ul class="clean">' + (Object.entries(l.sessions).map(([j, h]) => `<li>${esc(j)} · ${esc(HOW[h] || h)}</li>`).join('') || '<li>—</li>') + '</ul>' +
-      (l.history.length ? `<p class="sub">Earlier scores: ${l.history.map(h => `${esc(h.at)} ${esc(tl(h.tier))} (fit ${esc(h.fit)}, data ${esc(h.data)})`).join('; ')}</p>` : ''));
-  $('detail').querySelectorAll('[data-copy]').forEach(b => b.onclick = e => {
-    e.stopPropagation();
-    if (navigator.clipboard) navigator.clipboard.writeText(b.dataset.copy).then(() => { b.textContent = 'Copied'; setTimeout(() => b.textContent = 'Copy', 1200); });
-  });
-  $('drawer').classList.add('open'); $('scrim').classList.add('open'); $('drawer').setAttribute('aria-hidden', 'false');
-  document.body.style.overflow = 'hidden';
-  $('drawer').scrollTop = 0; $('close').focus();
-}
-function closeDrawer() {
-  $('drawer').classList.remove('open'); $('scrim').classList.remove('open'); $('drawer').setAttribute('aria-hidden', 'true');
-  document.body.style.overflow = '';
-  if (lastFocus && lastFocus.focus) lastFocus.focus();
-}
-$('close').onclick = closeDrawer; $('scrim').onclick = closeDrawer;
-document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && $('drawer').classList.contains('open')) closeDrawer();
-  if (e.key === '/' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); $('f-q').focus(); }
-});
+const copyBtn = (v, text) => v ? `<button class="copy" data-copy="${esc(v)}">${text}</button>` : '';
+const sec = (t, body, right) => body ? `<section class="sec"><h3><span>${t}</span>${right || ''}</h3>${body}</section>` : '';
+const fold = (t, body, open) => body ? `<details class="fold" ${open ? 'open' : ''}><summary>${IC.right}${t}</summary><div>${body}</div></details>` : '';
+const dots = a => a.length ? `<ul class="dots">${a.map(x => `<li>${x}</li>`).join('')}</ul>` : '';
 
-/* ---------- actions ---------- */
-function toggleMore(force) {
-  const open = force ?? !$('more').classList.contains('open');
-  $('more').classList.toggle('open', open); $('more-toggle').setAttribute('aria-expanded', String(open));
-  $('more-toggle').textContent = open ? 'Fewer filters' : 'More filters';
+let shownLead = null;
+function renderLead(l0) {
+  const l = eff(l0);
+  const list = VIEW.length && VIEW.some(x => x.id === l.id) ? VIEW : L.map(eff);
+  const i = list.findIndex(x => x.id === l.id);
+  const prev = list[i - 1], next = list[i + 1];
+  if (!TABS.some(t => t[0] === route.tab)) route.tab = 'overview';
+  const draft = shownLead === l.id && $('note-text') ? $('note-text').value : '';  // an unfinished note survives other changes
+  shownLead = l.id;
+  const mine = changesFor(l.id), bad = mine.filter(c => REJECTED[c.id]);
+  $('lp-head').innerHTML = `
+    <div class="lp-nav">
+      <button class="btn" id="lp-back" title="Back to the list (Esc)">${IC.back}All leads</button>
+      <span class="pos">${i + 1} of ${list.length}</span>
+      <button class="btn icon-btn" id="lp-prev" ${prev ? '' : 'disabled'} title="Previous lead (K)" aria-label="Previous lead">${IC.up}</button>
+      <button class="btn icon-btn" id="lp-next" ${next ? '' : 'disabled'} title="Next lead (J)" aria-label="Next lead">${IC.chev}</button>
+      <button class="btn icon-btn" id="lp-print" title="Print a call sheet" aria-label="Print a call sheet">${IC.print}</button>
+    </div>
+    <div><h2 id="lp-name">${esc(l.company)}<span class="badge ${esc(l.tier)}">${esc(tl(l.tier))}</span></h2>
+      <div class="lp-meta"><span>${link(l.website) || 'No website'}</span><span>${esc(l.city || 'City unknown')}</span>${l.industry ? `<span>${esc(l.industry)}</span>` : ''}<span title="Out of 100. The Evidence tab shows how each score was reached.">${nums(l)}</span></div></div>
+    ${l.blocked ? '<div class="dnc">Do not contact. Everyone here has opted out or is blocked, so scripts and drafts are switched off.</div>' : ''}
+    <div class="lp-do">${stCtl(l, true)}<button class="ctl" data-act="note" aria-haspopup="dialog" title="Add a note (N)">${IC.note}<span>Add note</span></button>${l.blocked ? '' : fuCtl(l, true)}
+      ${l.fu && l.fu.action ? `<span class="pend">${esc(l.fu.action)}</span>` : ''}
+      ${bad.length ? `<button class="link" data-changes style="color:var(--alert)">${bad.length} change${bad.length === 1 ? ' was' : 's were'} rejected. See why</button>` : mine.length ? `<button class="link" data-changes>${mine.length} change${mine.length === 1 ? '' : 's'} to export</button>` : ''}</div>`;
+  $('tabs').innerHTML = TABS.map(([k, t]) =>
+    `<button class="tab" role="tab" id="tab-${k}" aria-controls="p-${k}" aria-selected="${route.tab === k}" tabindex="${route.tab === k ? 0 : -1}" data-tab="${k}">${t}</button>`).join('');
+  $('panels').innerHTML = TABS.map(([k]) => `<div class="panel ${['overview', 'script'].includes(k) ? 'print' : ''}" role="tabpanel" id="p-${k}" aria-labelledby="tab-${k}" ${route.tab === k ? '' : 'hidden'}>${PANEL[k](l)}</div>`).join('');
+  if (draft) $('note-text').value = draft;
+  wireLead(l, prev, next);
 }
-$('more-toggle').onclick = () => toggleMore();
-$('help-toggle').onclick = () => { const h = $('help'); h.hidden = !h.hidden; $('help-toggle').setAttribute('aria-expanded', String(!h.hidden)); };
-function reset() { F.forEach(k => setVal(k, k === 'job' && D.focus_job ? D.focus_job : '')); render(); }
-$('empty-reset').onclick = reset;
-$('csv').onclick = () => {
-  const cols = [['id','Lead ID'],['company','Company'],['website','Website'],['city','City'],['industry','Industry'],['tier','Priority'],
-    ['status','Status'],['fit','Fit'],['data','Data'],['signals','Timing'],['contact','Contact'],['contact_title','Title'],
-    ['email','Email'],['phone','Phone'],['next','Next step'],['researched','Researched']];
-  const cell = v => { v = String(v ?? ''); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
-  const out = l => cols.map(([k]) => cell(k === 'tier' ? tl(l.tier) : k === 'status' ? (STATUS[l.status] || l.status) : l[k]));
-  const csv = '\ufeff' + [cols.map(c => cell(c[1])).join(','), ...filtered().map(l => out(l).join(','))].join('\r\n');
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([csv], {type: 'text/csv;charset=utf-8'}));
-  a.download = (val('job') || 'all-leads') + '.csv'; document.body.appendChild(a); a.click(); a.remove();
+
+function people(l) {
+  if (!l.contacts.length) return '<p class="sub">No contacts recorded yet.</p>';
+  const unreviewed = l.contacts.every(c => !c.permission || c.permission === 'not_reviewed');
+  const how = s => { const t = VERIF[s] || human(s); return t ? `<span class="sub">${esc(t)}</span>` : ''; };
+  return l.contacts.map(c => {
+    const off = BLOCKED.has(c.permission);
+    return `<div class="person"><b>${esc(c.name || 'General contact')}</b>${off ? ' <span class="flag">Do not contact</span>' : ''}
+      ${c.name ? `<div class="sub">${[esc(c.title || ''), c.authority === 'confirmed' ? 'decision-maker' : c.authority === 'likely' ? 'likely decision-maker' : 'role in the decision unknown'].filter(Boolean).join(' · ')}</div>` : ''}
+      ${c.phone ? `<div class="reach">${copyVal(c.phone, IC.phone, off)}${how(c.phone_status)}</div>` : ''}${c.email ? `<div class="reach">${copyVal(c.email, IC.mail, off)}${how(c.email_status)}</div>` : ''}
+      ${!unreviewed && !off ? `<div class="sub">Permission: ${esc((PERM[c.permission] || 'Not reviewed yet').toLowerCase())}</div>` : ''}</div>`; }).join('') +
+    (unreviewed ? '<p class="sub">Permission to contact is not reviewed yet.</p>' : '');
+}
+const PANEL = {
+  overview: l => {
+    const facts = l.service_fit.map(f => `<p>${esc(f.fact)}</p>${f.implication ? `<p>${esc(f.implication)}</p>` : ''}<p class="sub">${[f.service ? esc(f.service) : '', f.level === 'company_specific' ? 'evidence about this company' : 'typical for this kind of business', f.confidence ? esc(f.confidence) + ' confidence' : ''].filter(Boolean).join(' · ')}</p>`).join('');
+    const d = [['Type', l.category], ['Size', l.size], ['Parent', l.parent], [l.locations.length > 1 ? 'Locations' : 'Location', l.locations.join('\n')], ['Checked', l.researched && niceDate(l.researched)], ['ID', l.id]].filter(x => x[1]);
+    return `<div class="cols"><div>
+      ${sec('Next step', `<p class="lead-p">${esc(l.next || 'No next step recorded.')}</p>${l.outside_target.length ? '<p class="warn">Not confirmed in the target city for this search.</p>' : ''}`)}
+      ${sec('Why it fits', facts)}
+      ${sec('Recent news', l.signal_list.length ? '<ul class="clean">' + l.signal_list.map(s =>
+        `<li>${esc(s.summary)}<br><span class="sub">${esc(SIGNAL[s.type] || human(s.type))} · ${esc(s.date ? niceDate(s.date) : 'date unknown')}${s.url ? ' · ' + link(s.url, 'source') : ''}</span></li>`).join('') + '</ul>' : '<p class="sub">No dated news found.</p>')}
+      ${sec('About', l.description ? `<p>${esc(l.description)}</p>` : '')}
+    </div><div>
+      ${sec('Contacts', people(l))}
+      ${sec('Details', `<dl class="dl">${d.map(([k, v]) => `<dt>${k}</dt><dd style="white-space:pre-line">${esc(v)}</dd>`).join('')}</dl>`)}
+      ${fold(`Still unknown (${l.unknowns.length})`, dots(l.unknowns.map(esc)))}
+    </div></div>`;
+  },
+  script: l => outreachGate(l) || callScript(l),
+  messages: l => outreachGate(l) || messages(l),
+  notes: l => notesPanel(l),
+  evidence: l => `<div class="cols"><div>
+      ${sec(`Fit score: ${l.fit ?? 0} of 100`, dims(l.fit_dims))}
+      ${sec(`Data score: ${l.data ?? 0} of 100`, dims(l.data_dims))}</div><div>
+      ${sec('Sources', '<ul class="clean">' + l.sources.map(s => `<li>${link(s.url, s.name || host(s.url))}<br><span class="sub">${esc(human(s.type))}${s.date ? ' · ' + esc(niceDate(s.date.slice(0, 10))) : ''}</span></li>`).join('') + '</ul>')}
+      ${sec('Searches', '<ul class="clean">' + (Object.entries(l.sessions).map(([j, h]) => `<li>${esc(j)} <span class="sub">${esc((HOW[h] || h).toLowerCase())}</span></li>`).join('') || '<li class="sub">None recorded</li>') + '</ul>')}
+      ${sec('Earlier scores', l.history.length ? '<ul class="clean">' + l.history.map(h => `<li>${esc(niceDate(h.at))}: ${esc(tl(h.tier))} <span class="sub">fit ${esc(h.fit)}, data ${esc(h.data)}</span></li>`).join('') + '</ul>' : '')}</div></div>`,
 };
+
+function outreachGate(l) {
+  if (l.blocked) return '<div class="dnc">Do not contact. No call script or message drafts are shown for this company.</div>';
+  if (l.status === 'disqualified') return '<div class="notice">Marked as not a fit, so no call script or drafts are shown. To reopen it, change its status to “Needs research” and give a reason.</div>';
+  return '';
+}
+
+/* ---------- call script & drafts: built only from this lead's recorded facts ---------- */
+const WORKFLOW = [[/health|clinic|dental|medical|hospital|pharma/i, 'patient appointments and follow-ups'],
+  [/real.?estate|property|propert/i, 'property, tenant and enquiry management'],
+  [/logistic|freight|shipping|transport/i, 'shipment tracking and day-to-day operations'],
+  [/retail|trading|wholesale|distribut|commerce/i, 'orders, stock and invoicing'],
+  [/hotel|hospitality|restaurant|food/i, 'bookings and guest communication'],
+  [/school|education|training|academy/i, 'admissions and parent communication'],
+  [/account|audit|finance|tax/i, 'client onboarding and document collection'],
+  [/construct|engineer|contract/i, 'project tracking and site reporting']];
+function ctx(l, c) {
+  c = c || {};
+  const P = S.profile;
+  const seller = (D.seller || {}).company_name || '[Seller company]';
+  const me = P.name || '[Your Name]';
+  const wfHit = WORKFLOW.find(([re]) => re.test(`${l.industry || ''} ${l.category || ''}`));
+  const fit = l.service_fit.find(f => f.level === 'company_specific' && f.fact) || l.service_fit.find(f => f.fact);
+  const sig = [...l.signal_list].filter(s => s.summary).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')))[0];
+  const service = (fit && fit.service) || '[relevant service]';
+  const trim = t => String(t || '').trim().replace(/[.\s]+$/, '');
+  const reason = sig ? `I saw your recent update${sig.date ? ` (${sig.date})` : ''}: ${trim(sig.summary)}`
+    : fit ? `I came across this on your website: ${trim(fit.fact)}` : 'I came across [verified company fact/source context]';
+  const sigParts = P.name ? [P.name, P.title, seller, P.contact].filter(Boolean)
+    : [String((D.seller || {}).sender_signature || '[Your Name], [Title], [Seller company], [Contact details]').replace(/\[Seller company\]/g, seller)];
+  return {name: c.name || '[Name]', company: l.company, seller, me, service, reason, fit, sig,
+    workflow: wfHit ? wfHit[1] : '[workflow/topic]', signature: sigParts.join('\n'), phone: P.contact || '[your number]',
+    industry: (l.category || l.industry || '[industry]').toLowerCase(), city: l.city || '[city]'};
+}
+const OPT = `If you'd prefer not to hear from us, just reply "no thanks" and we won't contact you again.`;
+const markPh = s => esc(s).replace(/\[[^\]\n]{1,60}\]/g, m => `<mark>${m}</mark>`);
+const placeholders = s => uniq((s.match(/\[[^\]\n]{1,60}\]/g) || []));
+
+function callScript(l) {
+  const c = l.contacts.find(x => x.name && !BLOCKED.has(x.permission)) || l.contacts.find(x => !BLOCKED.has(x.permission)) || {};
+  const x = ctx(l, c);
+  const facts = [...l.service_fit.filter(f => f.level === 'company_specific' && f.fact).map(f => f.fact),
+    ...l.signal_list.filter(s => s.summary).map(s => `${s.summary}${s.date ? ` (${s.date})` : ''}`)];
+  const hyps = l.service_fit.filter(f => f.implication);
+  const qs = [
+    `Could you walk me through how your team currently handles ${x.workflow}?`,
+    'Which tools or systems are involved today?',
+    'Which parts work well, and which parts take the most effort?',
+    ...(x.fit ? [`I noticed: “${x.fit.fact}” How does that work on your side today?`] : []),
+    'Where do delays or manual work tend to occur?',
+    'What happens when things get busy or a request is missed?',
+    'If you could improve one part of this process, what would it be?',
+    c.authority === 'confirmed' ? 'What would you need to see before deciding whether to explore this further?' : 'Who else would normally evaluate a change like this?',
+    'What is the best way and time to follow up?'].slice(0, 8);
+  const src = (l.sources.find(s => s.type === 'official') || l.sources[0] || {}).name;
+  const opening = `Hello ${x.name}, this is ${x.me} from ${x.seller}. I'm calling because ${x.reason.replace(/^I /, 'I ').replace(/\.$/, '')}. Is now an OK time for two minutes, or would another time suit you better?`;
+  const voicemail = `Hello ${x.name}, this is ${x.me} from ${x.seller}. I'm calling about ${x.workflow} at ${l.company}. I'll also send a short email. If it's of interest, you can reach me on ${x.phone}. Thank you.`;
+  const avoid = [...l.unknowns.map(u => `Don't assume you know: ${u}.`),
+    c.name && c.authority !== 'confirmed' ? `Don't assume ${c.name} makes the decision (authority: ${c.authority || 'unknown'}).` : '',
+    'Don\'t imply a prior relationship, referral or private knowledge.', 'Don\'t promise results, savings or ROI.',
+    'Present the hypotheses as questions, never as facts.'].filter(Boolean);
+  const text = [`CALL SCRIPT: ${l.company}`, `Contact: ${c.name || 'general line'}${c.title ? ', ' + c.title : ''}${c.phone ? ' · ' + c.phone : ''}`, '',
+    'Opening:', opening, '', 'Facts you can mention:', ...facts.map(f => '- ' + f), '', 'Hypotheses to explore (not facts):', ...hyps.map(h => '- ' + h.implication),
+    '', 'Questions:', ...qs.map((q, n) => `${n + 1}. ${q}`), '', 'Next step: ' + (l.next || 'agree a useful next action, owner and date'), '',
+    'Avoid:', ...avoid.map(a => '- ' + a), '', 'Voicemail:', voicemail].join('\n');
+  return `<div class="cols"><div>
+    ${sec('Opening', `<p class="say">${markPh(opening)}</p>`, copyBtn(text, 'Copy whole script'))}
+    ${sec('Facts you can mention', dots(facts.map(esc)) || '<p class="sub">No facts about this company recorded. Keep the reason general and honest.</p>')}
+    ${sec('Questions, one at a time', `<ol class="q">${qs.map(q => `<li>${markPh(q)}</li>`).join('')}</ol>`)}
+    ${sec('Aim for', `<p>${esc(l.next || 'Agree a useful next action, an owner and a date.')}</p>`)}
+  </div><div>
+    ${sec('Calling', `<div class="person"><b>${esc(c.name || 'General line')}</b>${c.name ? `<div class="sub">${esc(c.title || '')}${c.authority === 'confirmed' ? '' : `${c.title ? ' · ' : ''}not a confirmed decision-maker`}</div>` : `<div class="sub">Ask who handles ${esc(x.workflow)}</div>`}
+      ${copyVal(c.phone || l.phone, IC.phone)}</div>`)}
+    ${fold('If they say…', `<ul class="clean">
+      <li><b>“We already have a system.”</b><br>That makes sense. What works well with it, and is there anything you'd change?</li>
+      <li><b>“Just send me an email.”</b><br>Happy to. What would be most useful to include, and who else should see it?</li>
+      <li><b>“Not a priority right now.”</b><br>Understood. Would it help if I checked back at a time that suits you, or should I close this off?</li>
+      <li><b>“Where did you get my number?”</b><br>From your published business details${src ? ` (${esc(src)})` : ''}. Happy to remove it if you prefer.</li></ul>`, true)}
+    ${fold('To confirm, not state as fact', dots(hyps.map(h => esc(h.implication))))}
+    ${fold('Listen for', dots(['Their own words for the problem: write them down', 'Who else is involved, and how they decide', 'Anything they are working toward, and when', 'If they decline or opt out, stop and record it']))}
+    ${fold('Avoid', dots(avoid.map(esc)))}
+    ${fold('Voicemail', `<p>${markPh(voicemail)}</p>${copyBtn(voicemail, 'Copy voicemail')}`)}
+  </div></div>`;
+}
+
+function drafts(l, c) {
+  const x = ctx(l, c);
+  return [
+    {k: 'email', t: 'First-touch email', ch: c.email ? `To: ${c.email}` : 'No email on record', subj: `Exploring ${x.service} at ${x.company}`,
+     body: `Hello ${x.name},\n\nI'm ${x.me} from ${x.seller}. We work with businesses on ${x.service}.\n\n${x.reason}. I thought it may be relevant to understand how your team currently approaches ${x.workflow}.\n\nWould you be open to a brief conversation to see whether there is any area where we could be useful?\n\nRegards,\n${x.signature}\n\n${OPT}`},
+    {k: 'followup', t: 'No-response follow-up email', ch: 'Send only after the first email, at a restrained interval', subj: `Re: Exploring ${x.service} at ${x.company}`,
+     body: `Hello ${x.name},\n\nJust following up on my earlier message regarding ${x.workflow}. If this is not a current priority, no problem. Please let me know whether it would be better to reconnect at another time.\n\nRegards,\n${x.signature}\n\n${OPT}`},
+    {k: 'whatsapp', t: 'WhatsApp Business', ch: 'Only where WhatsApp contact is permitted (prior opt-in or an existing business relationship). Never bulk.',
+     body: `Hello ${x.name}, this is ${x.me} from ${x.seller}. ${x.reason}. We work on ${x.service}. If this is relevant to your role, could we arrange a brief conversation? If this isn't the right contact, please let me know. Reply STOP and we won't message you again.`},
+    {k: 'li-note', t: 'LinkedIn connection note', ch: 'Under 300 characters · send by hand, no automation', max: 300,
+     body: `Hello ${x.name}, I came across ${x.company} while researching ${x.industry} businesses in ${x.city}. I work with ${x.seller} on ${x.service} and would be glad to connect.`},
+    {k: 'li-follow', t: 'LinkedIn follow-up (after they accept)', ch: 'Only once they have accepted',
+     body: `Thanks for connecting, ${x.name}. ${x.reason}. If ${x.workflow} is something your team is looking at, I'd be happy to share how others approach it. No problem at all if it's not relevant.`},
+    {k: 'voicemail', t: 'Voicemail', ch: 'Under 30 seconds',
+     body: `Hello ${x.name}, this is ${x.me} from ${x.seller}. I'm calling about ${x.workflow} at ${x.company}. I'll also send a short email. If it's of interest, you can reach me on ${x.phone}. Thank you.`}];
+}
+let msgContact = {}, msgKind = 'email';
+const MSG_TAB = {email: 'Email', followup: 'Follow-up email', whatsapp: 'WhatsApp', 'li-note': 'LinkedIn request', 'li-follow': 'LinkedIn message', voicemail: 'Voicemail'};
+function messages(l) {
+  const ok = l.contacts.map((c, n) => [c, n]).filter(([c]) => !BLOCKED.has(c.permission));
+  if (!ok.length) return '<div class="notice">There is no contact here you are allowed to reach. Find a contact first.</div>';
+  const c = (ok.find(([, n]) => n === msgContact[l.id]) || ok[0])[0];
+  const P = S.profile, all = drafts(l, c), d = all.find(x => x.k === msgKind) || all[0];
+  const ph = placeholders((d.subj || '') + '\n' + d.body), x = ctx(l, c);
+  const used = [x.fit && x.fit.fact, x.sig && x.sig.summary].filter(Boolean);
+  return `<div class="narrow">
+    <div class="seg" role="group" aria-label="Kind of message">${all.map(m => `<button data-msg="${m.k}" aria-pressed="${m === d}">${MSG_TAB[m.k]}</button>`).join('')}</div>
+    ${ok.length > 1 ? `<label class="field" style="max-width:360px;margin-bottom:12px">Writing to <select id="msg-who">${ok.map(([k, n]) => `<option value="${n}" ${k === c ? 'selected' : ''}>${esc(k.name || 'General contact')}${k.title && k.name ? ' · ' + esc(k.title) : ''}</option>`).join('')}</select></label>` : ''}
+    <div class="draft"><div class="draft-b">${d.subj ? `<span class="subj">${markPh(d.subj)}</span>` : ''}${markPh(d.body)}</div></div>
+    <div class="line" style="margin-bottom:8px">${copyBtn(d.body, 'Copy text')}${d.subj ? copyBtn(d.subj, 'Copy subject') : ''}<span class="sub">${esc(d.ch)}${d.max ? ` · ${d.body.length} of ${d.max} characters` : ''}</span></div>
+    <p class="sub" style="margin:0 0 18px">${ph.length ? 'Fill in the highlighted parts first. ' : ''}${c.permission !== 'permitted' ? 'Permission to contact is not reviewed yet, so check consent rules before sending. ' : ''}Nothing is sent from this page.</p>
+    ${fold('Your details for drafts', `<div class="profile">
+      <input id="pf-name" placeholder="Your name" value="${esc(P.name || '')}" aria-label="Your name">
+      <input id="pf-title" placeholder="Your title" value="${esc(P.title || '')}" aria-label="Your title">
+      <input id="pf-contact" placeholder="Phone or email" value="${esc(P.contact || '')}" aria-label="Your phone or email">
+      <button class="btn" id="pf-save">Save details</button></div>
+      ${(D.seller || {}).company_name ? '' : '<p class="sub" style="margin:8px 0 0">Your company name is not set yet. Ask your agent to set it, and drafts will use it.</p>'}`, !P.name)}
+    ${fold('Facts used in the drafts', dots(used.map(esc)))}
+  </div>`;
+}
+
+function notesPanel(l) {
+  const saved = [];  // "[YYYY-MM-DD] text" starts a note; other lines continue the one above
+  String(l.notes || '').split('\n').forEach(s => {
+    const m = s.match(/^\[(\d{4}-\d{2}-\d{2})\]\s*(.*)$/);
+    if (m) saved.push({date: m[1], text: m[2]});
+    else if (saved.length) saved[saved.length - 1].text += '\n' + s;
+    else if (s.trim()) saved.push({date: '', text: s});
+  });
+  const all = [...l.localNotes.map(n => Object.assign({local: true}, n)).reverse(), ...saved.reverse()];
+  return `<div class="narrow">
+    <textarea id="note-text" placeholder="What happened, what they said, what's next" aria-label="New note"></textarea>
+    <div class="line" style="margin:8px 0 20px"><button class="btn primary" id="note-go">Add note</button><span class="sub"><kbd>Ctrl</kbd> <kbd>Enter</kbd></span></div>
+    ${all.map(n => `<div class="note"><span class="d">${esc(n.date ? niceDate(n.date) : 'Research')}</span><span class="t">${esc(n.text)}${n.local ? '<br><span class="tag">Not exported yet</span>' : ''}</span>${n.local ? `<button class="link" data-undo="${n.id}">Remove</button>` : ''}</div>`).join('') || '<p class="sub">No notes yet.</p>'}
+  </div>`;
+}
+
+function wireLead(l, prev, next) {
+  $('lp-back').onclick = backToList;
+  if (prev) $('lp-prev').onclick = () => go(prev.id);
+  if (next) $('lp-next').onclick = () => go(next.id);
+  $('lp-print').onclick = () => window.print();
+  $('lp-head').querySelectorAll('[data-act]').forEach(b => b.onclick = () => act(l.id, b.dataset.act, b));
+  $('lp-head').querySelectorAll('[data-changes]').forEach(b => b.onclick = changesDialog);
+  $('tabs').querySelectorAll('.tab').forEach(b => b.onclick = () => setTab(b.dataset.tab));
+  $('tabs').onkeydown = e => {
+    if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+    const k = TABS.findIndex(t => t[0] === route.tab) + (e.key === 'ArrowRight' ? 1 : -1);
+    setTab(TABS[(k + TABS.length) % TABS.length][0], true);
+  };
+  document.querySelectorAll('#lead-view [data-undo]').forEach(b => b.onclick = () => { dropChange(b.dataset.undo); toast('Removed'); });
+  const add = () => { const t = $('note-text').value.trim(); if (!t) { $('note-text').focus(); return; } $('note-text').value = ''; change({lead_id: l.id, type: 'note', note: t}, 'Note added'); };
+  $('note-go').onclick = add;
+  $('note-text').onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) add(); };
+  wireMessages(l);
+  wireCopy($('panels'));
+}
+function wireMessages(l) {
+  const p = $('p-messages');
+  const again = () => { p.innerHTML = PANEL.messages(eff(BY_ID.get(l.id))); wireMessages(l); wireCopy(p); };
+  p.querySelectorAll('[data-msg]').forEach(b => b.onclick = () => { msgKind = b.dataset.msg; again(); p.querySelector(`[data-msg="${msgKind}"]`).focus(); });
+  if ($('msg-who')) $('msg-who').onchange = e => { msgContact[l.id] = +e.target.value; again(); $('msg-who').focus(); };
+  if ($('pf-save')) $('pf-save').onclick = () => {
+    S.profile = {name: $('pf-name').value.trim(), title: $('pf-title').value.trim(), contact: $('pf-contact').value.trim()};
+    save(); renderLead(BY_ID.get(l.id)); toast('Your details are saved in this browser');
+  };
+}
+function go(id) { route.lead = id; lastListFocus = id; writeState(); renderLead(BY_ID.get(id)); window.scrollTo(0, 0); document.title = `${BY_ID.get(id).company} · Leads`; $('lp-back').focus({preventScroll: true}); }
+function setTab(k, focus) {
+  route.tab = k; writeState();
+  TABS.forEach(([t]) => { $('p-' + t).hidden = t !== k; $('tab-' + t).setAttribute('aria-selected', String(t === k)); $('tab-' + t).tabIndex = t === k ? 0 : -1; });
+  if (focus) $('tab-' + k).focus();
+}
+function wireCopy(root) {
+  root.querySelectorAll('[data-copy]').forEach(b => b.onclick = e => { e.stopPropagation(); copy(b.dataset.copy); });
+}
+function copy(text) {
+  const done = () => toast(text.length > 60 ? 'Copied' : `Copied ${text}`);
+  const fallback = () => { const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); done(); } catch (e) { toast('Copy failed: select the text by hand'); } ta.remove(); };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
+}
+function ics(l) {
+  const fu = l.fu; if (!fu) return;
+  const d = fu.due.replace(/-/g, ''), e = new Date(fu.due + 'T00:00:00'); e.setDate(e.getDate() + 1);
+  const icsEsc = s => String(s || '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/[,;]/g, m => '\\' + m);
+  const c = l.contacts.find(x => x.name) || l.contacts[0] || {};
+  const body = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Lead Intelligence//Lead workspace//EN', 'BEGIN:VEVENT',
+    `UID:${l.id}-${d}@lead-workspace`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`,
+    `DTSTART;VALUE=DATE:${d}`, `DTEND;VALUE=DATE:${ymd(e).replace(/-/g, '')}`,
+    `SUMMARY:${icsEsc('Follow up: ' + l.company + (fu.action ? ' · ' + fu.action : ''))}`,
+    `DESCRIPTION:${icsEsc([c.name, c.title, c.phone, c.email, l.next].filter(Boolean).join('\n'))}`,
+    'BEGIN:VALARM', 'TRIGGER:PT9H', 'ACTION:DISPLAY', `DESCRIPTION:${icsEsc('Follow up: ' + l.company)}`, 'END:VALARM',
+    'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  download(`follow-up-${l.id}-${fu.due}.ics`, body, 'text/calendar');
+}
+function download(name, text, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], {type: type + ';charset=utf-8'}));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+/* ---------- exports ---------- */
+const stamp = () => { const d = new Date(); return `${ymd(d)}-${pad(d.getHours())}${pad(d.getMinutes())}`; };
+function exportCsv() {
+  const cols = [['id','Lead ID'],['company','Company'],['website','Website'],['city','City'],['industry','Industry'],['services','Service line'],['tier','Priority'],
+    ['status','Status'],['fit','Fit'],['data','Data'],['signals','Timing'],['contact','Contact'],['contact_title','Title'],
+    ['email','Email'],['phone','Phone'],['next','Next step'],['fu_due','Follow-up date'],['fu_action','Follow-up action'],
+    ['notes_all','Notes'],['pending','Changes not applied'],['do_not_contact','Do not contact'],['researched','Researched']];
+  const cell = v => { v = String(v ?? ''); if (/^\s*[=+\-@\t\r]/.test(v) && !/^\+?[\d\s().-]+$/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+  const val2 = (l, k) => k === 'services' ? (l.services || []).join('; ') : k === 'tier' ? tl(l.tier) : k === 'status' ? sl(l.status) : k === 'fu_due' ? (l.fu ? l.fu.due : '') :
+    k === 'fu_action' ? (l.fu ? l.fu.action : '') : k === 'do_not_contact' ? (l.blocked ? 'yes' : '') :
+    k === 'notes_all' ? [l.notes, ...l.localNotes.map(n => `[${n.date}] ${n.text}`)].filter(Boolean).join('\n') : l[k];
+  const csv = '\ufeff' + [cols.map(c => cell(c[1])).join(','), ...filtered().map(l => cols.map(([k]) => cell(val2(l, k))).join(','))].join('\r\n');
+  download(`${val('job') || 'all-leads'}-${stamp()}.csv`, csv, 'text/csv');
+}
+function exportJson() {
+  const rows = filtered().map(l => { const o = Object.assign({}, l); o.follow_up = l.fu; o.local_notes = l.localNotes; o.changes_not_applied = changesFor(l.id);
+    delete o.fu; delete o.localNotes; delete o.outreachOff; return o; });
+  download(`${val('job') || 'all-leads'}-${stamp()}.json`, JSON.stringify({exported_at: new Date().toISOString(), filters: stateHash(), leads: rows}, null, 2), 'application/json');
+}
+function changesDialog() {
+  const ch = S.changes;
+  const file = `lead-changes-${stamp()}.json`;
+  const q = s => `"${String(s).replace(/"/g, '')}"`;
+  const sep = D.python === 'python3' ? '/' : '\\';
+  const cmd = `${D.python || 'python'} ${q(D.script || 'lead_repo.py')} --data ${q(D.data_dir || '')} apply "${['$HOME', 'Downloads', file].join(sep)}"`;
+  const desc = c => c.type === 'status' ? `Status: ${sl(c.from)} → ${sl(c.to)}${c.note ? ` (“${c.note}”)` : ''}` :
+    c.type === 'note' ? `Note: ${c.note}` : c.due ? `Follow-up: ${niceDate(c.due)}${c.action ? ' · ' + c.action : ''}` : 'Follow-up cleared';
+  $('dlg-body').innerHTML = `<h2>Changes not applied yet <span class="sub">(${ch.length})</span></h2>
+    ${ch.length ? `<p class="sub" style="margin:0">These live only in this browser. To save them in the lead repository:</p>
+      <ol style="margin:0;padding-left:20px;display:grid;gap:6px">
+        <li><button class="btn primary sm" id="dl-changes">Download changes file</button> <span class="sub">${esc(file)}</span></li>
+        <li>Run this command (it re-checks every status rule, and running it twice is safe):<div class="cmd" id="cmd">${esc(cmd)}</div>
+          <button class="btn sm" id="copy-cmd">Copy command</button> <span class="sub">or tell your agent: “apply my dashboard changes from ${esc(file)}”.</span></li>
+        <li>Reopen this page. Applied changes disappear from this list on their own.</li></ol>
+      <div>${ch.map(c => { const l = BY_ID.get(c.lead_id); return `<div class="chg"><span><b>${esc(l ? l.company : c.lead_id)}</b> · ${esc(desc(c))}<br><span class="sub">${esc(c.at.slice(0, 16).replace('T', ' '))}</span>${REJECTED[c.id] ? `<br><span class="warn">Rejected by the repository: ${esc(REJECTED[c.id])}. Remove it, or fix the lead and export again.</span>` : ''}</span><button class="link" data-undo="${c.id}">Remove</button></div>`; }).join('')}</div>
+      <div class="line"><button class="btn danger sm" id="discard">Discard all changes</button><span class="sub">Cannot be undone.</span></div>`
+    : `<p>Nothing to export: you have no status changes, notes or follow-ups waiting.${cleared ? ` ${cleared} earlier change${cleared === 1 ? ' was' : 's were'} already applied to the repository.` : ''}</p>`}
+    <div class="line" style="justify-content:flex-end"><button class="btn" id="dlg-close">Close</button></div>`;
+  $('dlg-close').onclick = () => $('dlg').close();
+  if (ch.length) {
+    $('dl-changes').onclick = () => {
+      download(file, JSON.stringify({format: 'lead-dashboard-changes', version: 1, data_id: D.data_id, data_dir: D.data_dir,
+        exported_at: new Date().toISOString(), changes: S.changes}, null, 2), 'application/json');
+      toast('Changes file downloaded');
+    };
+    $('copy-cmd').onclick = () => copy(cmd);
+    $('discard').onclick = () => { if (confirm(`Discard all ${S.changes.length} changes in this browser? This cannot be undone.`)) { S.changes = []; save(); refresh(); $('dlg').close(); } };
+    $('dlg-body').querySelectorAll('[data-undo]').forEach(b => b.onclick = () => { dropChange(b.dataset.undo); changesDialog(); });
+  }
+  if (!$('dlg').open) $('dlg').showModal();
+}
+function keysDialog() {
+  $('dlg-body').innerHTML = `<h2>How to use this page</h2>
+    <dl class="keys">
+      <dt>Priority A</dt><dd>Strong match, reliable contact details and a reason to reach out now. Start here.</dd>
+      <dt>Priority B</dt><dd>Good match with usable contact details, but no clear timing reason yet.</dd>
+      <dt>Needs research</dt><dd>Promising, but something important is missing. Not ready to contact.</dd>
+      <dt>Fit · Data · Timing</dt><dd>0–100: match with who you sell to · reliability of the details · recent dated news.</dd>
+      <dt>Quick changes</dt><dd>Click a status, a follow-up date or the pencil on any row. Click a phone number or email to copy it.</dd>
+      <dt>Contacting</dt><dd>Click the status and choose <b>Approved to contact</b>, then complete the checklist. After that you can mark the lead Contacted, then Responded.</dd>
+      <dt>Your changes</dt><dd>Status moves, notes and follow-ups stay in this browser (marked with a red dot) until you use <b>Export changes</b> and run the command it shows.</dd>
+      <dt>Drafts</dt><dd>Nothing is ever sent from this page. Copy, check and send drafts yourself.</dd>
+    </dl>
+    <h2 style="font-size:16px">Keyboard</h2>
+    <dl class="keys">
+      <dt><kbd>/</kbd></dt><dd>Search</dd>
+      <dt><kbd>J</kbd> <kbd>K</kbd></dt><dd>Next / previous lead (list or lead page)</dd>
+      <dt><kbd>Enter</kbd></dt><dd>Open the highlighted lead</dd>
+      <dt><kbd>Esc</kbd></dt><dd>Back to the list</dd>
+      <dt><kbd>1</kbd>–<kbd>5</kbd></dt><dd>Switch tabs on a lead</dd>
+      <dt><kbd>S</kbd> · <kbd>F</kbd> · <kbd>N</kbd></dt><dd>Change status · set follow-up · add a note (on the highlighted lead)</dd>
+      <dt><kbd>Z</kbd></dt><dd>Undo the change you just made</dd>
+      <dt><kbd>E</kbd> · <kbd>?</kbd></dt><dd>Export changes · this help</dd>
+    </dl>
+    <div class="line" style="justify-content:flex-end"><button class="btn" id="dlg-close">Close</button></div>`;
+  $('dlg-close').onclick = () => $('dlg').close();
+  $('dlg').showModal();
+}
+
+/* ---------- global ---------- */
+let toastT, lastUndo = null;
+function toast(m, undo) {
+  const t = $('toast'); clearTimeout(toastT); lastUndo = undo || null;
+  t.innerHTML = `<span>${esc(m)}</span>${undo ? '<button>Undo</button>' : ''}`; t.classList.add('on');
+  if (undo) t.querySelector('button').onclick = undoLast;
+  toastT = setTimeout(() => { t.classList.remove('on'); lastUndo = null; }, undo ? 7000 : 2200);
+}
+function undoLast() { if (lastUndo) { const u = lastUndo; u(); toast('Undone'); } }
+function pendingPill() {
+  const n = S.changes.length, bad = S.changes.filter(c => REJECTED[c.id]).length;
+  $('changes-btn').classList.toggle('waiting', n > 0);
+  $('changes-btn').textContent = (n ? `Export ${n} change${n === 1 ? '' : 's'}` : 'Export changes') + (bad ? ` (${bad} rejected)` : '');
+}
+function refresh() {
+  pendingPill(); closePop(false);
+  const y = window.scrollY;
+  if (route.lead && BY_ID.get(route.lead)) renderLead(BY_ID.get(route.lead));
+  else render();
+  window.scrollTo(0, y);
+  const back = lastAct && (route.lead ? $('lp-head').querySelector(`[data-act="${lastAct[1]}"]`)
+    : $('rows').querySelector(`[data-id="${CSS.escape(lastAct[0])}"] [data-act="${lastAct[1]}"]`));
+  if (back && (!document.activeElement || document.activeElement === document.body)) back.focus({preventScroll: true});
+}
+function menus(open) {  // the Filters and Export menus: at most one open
+  for (const m of ['filter', 'export']) { const on = m === open; $(m + '-pop').hidden = !on; $(m + '-btn').setAttribute('aria-expanded', String(on)); }
+}
+function reset() { F.forEach(k => setVal(k, k === 'job' && D.focus_job ? D.focus_job : '')); render(); }
+
+for (const m of ['filter', 'export']) $(m + '-btn').onclick = () => { const show = $(m + '-pop').hidden; menus(show ? m : null); if (show && !TOUCH) $(m + '-pop').querySelector('select,button').focus(); };
+$('filter-done').onclick = () => { menus(null); $('filter-btn').focus(); };
+$('filter-clear').onclick = reset;
+$('empty-reset').onclick = reset;
+$('keys-btn').onclick = keysDialog;
+$('changes-btn').onclick = changesDialog;
+$('export-pop').querySelectorAll('[data-x]').forEach(b => b.onclick = () => {
+  menus(null);
+  ({csv: exportCsv, json: exportJson, changes: changesDialog, print: () => window.print()})[b.dataset.x]();
+});
+document.addEventListener('click', e => { if (e.target.isConnected && !e.target.closest('.menu')) menus(null); });
+let folds = [];
+addEventListener('beforeprint', () => { folds = [...document.querySelectorAll('.panel.print details:not([open])')]; folds.forEach(d => d.open = true); });
+addEventListener('afterprint', () => folds.forEach(d => d.open = false));
 let typing;
 $('f-q').addEventListener('input', () => { clearTimeout(typing); typing = setTimeout(render, 120); });
 F.filter(k => k !== 'q').forEach(k => $('f-' + k).addEventListener('change', render));
 
-$('title').textContent = D.focus_job ? `Session: ${D.focus_job}` : 'All leads';
-document.title = $('title').textContent;
-$('meta').textContent = `${L.length} lead${L.length === 1 ? '' : 's'} saved · ${jobs.length} session${jobs.length === 1 ? '' : 's'} · updated ${D.generated_at.replace('T', ' ').slice(0, 16)} UTC` +
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const typingIn = /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
+  if ($('dlg').open) return;
+  if (e.key === 'Escape') {
+    if (POP) { closePop(); return; }
+    const m = ['filter', 'export'].find(k => !$(k + '-pop').hidden);
+    if (m) { menus(null); $(m + '-btn').focus(); return; }
+    if (typingIn) { document.activeElement.blur(); return; }
+    if (route.lead) { e.preventDefault(); backToList(); }
+    return;
+  }
+  if (typingIn || POP) return;
+  const k = e.key.toLowerCase();
+  const onLead = !!route.lead;
+  if (e.key === '/') { e.preventDefault(); if (onLead) backToList(); setTimeout(() => $('f-q').focus(), 0); }
+  else if (e.key === '?') { e.preventDefault(); keysDialog(); }
+  else if (k === 'e') changesDialog();
+  else if (onLead && /^[1-5]$/.test(e.key)) setTab(TABS[+e.key - 1][0], true);
+  else if (onLead && (k === 'j' || k === 'k')) { const b = $(k === 'j' ? 'lp-next' : 'lp-prev'); if (b && !b.disabled) b.click(); }
+  else if (k === 'z') undoLast();
+  else if ('sfn'.includes(k)) {
+    const root = onLead ? $('lp-head') : document.activeElement.closest('.lead');
+    const b = root && root.querySelector(`[data-act="${{s: 'status', f: 'fu', n: 'note'}[k]}"]:not([disabled])`);
+    if (b) { e.preventDefault(); b.click(); }
+  }
+  else if (!onLead && (k === 'j' || k === 'k')) {
+    const rows = [...$('rows').querySelectorAll('.co')]; if (!rows.length) return;
+    const on = document.activeElement.closest('.lead'), i = on ? rows.indexOf(on.querySelector('.co')) : -1;
+    const n = i < 0 ? 0 : Math.max(0, Math.min(rows.length - 1, i + (k === 'j' ? 1 : -1)));
+    rows[n].focus(); rows[n].scrollIntoView({block: 'nearest'});
+  }
+});
+window.addEventListener('storage', e => { if (e.key === KEY) { try { S = Object.assign({changes: [], profile: {}}, JSON.parse(e.newValue)); } catch (x) { return; } refresh(); } });
+
+/* ---------- start ---------- */
+const seller = (D.seller || {}).company_name;
+const logo = (D.seller || {}).logo;
+if (logo) { $('logo').src = logo; $('logo').alt = seller || 'Company logo'; $('logo').hidden = false; }
+else if (seller) { $('brandname').textContent = seller; $('brandname').hidden = false; }
+$('brandsep').hidden = !(logo || seller);
+$('eyebrow').textContent = `${seller ? seller + ' · ' : ''}Sales workspace`;
+$('title').textContent = D.focus_job || 'All leads';
+$('accent').textContent = D.focus_job ? ((D.jobs[D.focus_job] || {}).brief || 'This session’s leads') : 'Research, follow up, close the loop.';
+const made = new Date(D.generated_at);
+$('meta').textContent = `${L.length} lead${L.length === 1 ? '' : 's'} saved${D.focus_job || !jobs.length ? '' : ` · ${jobs.length} session${jobs.length === 1 ? '' : 's'}`} · updated ${isNaN(made) ? D.generated_at : made.toLocaleString(undefined, {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})} · nobody is contacted from this page` +
   (D.suppressed_count ? ` · ${D.suppressed_count} do-not-contact entr${D.suppressed_count === 1 ? 'y' : 'ies'} hidden` : '');
-readState(); render();
+readState(); pendingPill(); showView();
+if (cleared) toast(`${cleared} change${cleared === 1 ? ' is' : 's are'} now in the repository`);
 </script>
 </body>
 </html>

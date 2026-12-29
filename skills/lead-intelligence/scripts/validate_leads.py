@@ -16,6 +16,7 @@ import argparse
 import json
 import re
 import sys
+import unicodedata
 from datetime import date, datetime, timezone
 from pathlib import Path
 
@@ -115,6 +116,64 @@ def normalize_domain(url):
     d = re.sub(r"^[a-z]+://", "", url.strip().lower())
     d = d.split("/")[0].split("?")[0].split(":")[0]
     return d[4:] if d.startswith("www.") else d
+
+
+# ---- identity helpers shared by build_record.py and lead_repo.py
+LEGAL_SUFFIX = re.compile(r"\b(llc|l\.l\.c|fze|fz-llc|fzco|pvt|private|ltd|limited|inc|co|company|est|establishment)\b\.?")
+ARABIC_LEGAL_SUFFIX = re.compile(r"(?<!\w)(?:ش\s*\.?\s*)?ذ\s*\.\s*م\s*\.\s*م\.?(?!\w)")
+
+
+def norm_name(n):
+    """Comparable form of a name or city in any script: case, accents, Arabic vowel marks,
+    alef variants, punctuation and legal suffixes are ignored."""
+    n = unicodedata.normalize("NFKD", n or "").lower()
+    n = re.sub("[\u0300-\u036f\u0640\u064b-\u0655\u0670]", "", n)
+    n = unicodedata.normalize("NFC", n).replace("\u0649", "\u064a").replace("\u0629", "\u0647")
+    n = ARABIC_LEGAL_SUFFIX.sub(" ", LEGAL_SUFFIX.sub(" ", n))
+    # keep letters, digits and combining marks (Hindi vowel signs are marks)
+    n = "".join(ch if unicodedata.category(ch)[0] in "LNM" else " " for ch in n)
+    return " ".join(n.split())
+
+
+def name_key(name, city):
+    """dedupe_key for a company without a website, or None without a usable name."""
+    n = norm_name(name)
+    return f"{n}|{norm_name(city)}" if n else None
+
+
+TRUNK_ZERO_CODES = ("971", "966", "974", "973", "968", "965", "91", "44")  # numbers never start with 0 after these
+
+
+def norm_phone(p):
+    """Digits only, in one form: +971 4.., 00971 4.. and +971 (0)4.. give the same result.
+    A national number (04..) keeps its leading 0; same_phone() compares it with the full form."""
+    p = re.sub(r"\s*(?:ext\.?|extension|x)\s*\d+\s*$", "", (p or "").strip(), flags=re.I)
+    p = p.replace("(0)", "")
+    digits = re.sub(r"\D", "", p)
+    full = p.lstrip(" (").startswith("+") or digits.startswith("00")
+    if digits.startswith("00"):
+        digits = digits[2:]
+    if full:
+        for cc in TRUNK_ZERO_CODES:
+            if digits.startswith(cc + "0"):
+                digits = cc + digits[len(cc) + 1:]
+                break
+    return digits or None
+
+
+def same_phone(a, b):
+    """True when two numbers are the same line, also when only one has its country code.
+    Without a country code this can match a number in another country; for a do-not-contact
+    check that is the safe direction."""
+    a, b = norm_phone(a), norm_phone(b)
+    if not a or not b:
+        return False
+    if a == b:
+        return True
+    a, b = sorted((a.lstrip("0"), b.lstrip("0")), key=len)
+    if a == b:
+        return True
+    return len(a) >= 7 and b.endswith(a) and 1 <= len(b) - len(a) <= 3
 
 
 class Report:

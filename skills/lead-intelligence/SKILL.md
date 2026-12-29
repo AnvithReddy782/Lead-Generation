@@ -14,7 +14,7 @@ This is a general-purpose skill. Load the active configuration (below) and repla
 
 ## Which file to read, and when
 
-All paths here are relative to this skill's own folder (the folder containing this SKILL.md), not the user's project; run scripts by that full path, e.g. `python <skill-folder>/scripts/validate_leads.py`. Scripts need Python 3.8+ and nothing else.
+All paths here are relative to this skill's own folder (the folder containing this SKILL.md), not the user's project; run scripts by that full path, e.g. `python <skill-folder>/scripts/validate_leads.py`. Scripts need Python 3.8+ and nothing else. Where `python` is missing or older (common on Mac and Linux), use `python3`.
 
 Read only what the current task needs. Always read `references/vocabulary.md` before writing any status, label or record: it is the only list of allowed values.
 
@@ -33,6 +33,7 @@ Read only what the current task needs. Always read `references/vocabulary.md` be
 | **Audit** an existing list | `workflows/lead-audit.md` | `references/data-verification.md`, `scripts/validate_leads.py` |
 | **Research report** | `templates/research-report-template.md` | — |
 | **Session report / dashboard** (what one run found, or all leads with filters) | `lead_repo.py report [--job NAME]` | opens `reports/<job>.html`, `reports/dashboard.html` in the data folder |
+| **Apply dashboard changes** (status moves, notes, follow-ups the user made in the dashboard) | `workflows/repo-and-state.md` | `lead_repo.py apply <lead-changes-*.json>` |
 | **Schedule** repeated runs, run a scheduled search, or change, pause or stop one | `workflows/scheduled-runs.md` | `lead_repo.py brief save / setup / start / finish` |
 | **Call prep** | `workflows/call-prep.md` | `references/discovery-conversation.md`, `templates/pre-call-briefing.md` |
 | **Message drafting** | `workflows/message-drafting.md` | `references/message-playbook.md`, `templates/message-templates.md` |
@@ -69,7 +70,7 @@ Run this when the user asks to set up or try the skill, or when `seller.company_
    - where leads are saved (`data_dir`)
    - that it never contacts anyone, never pays for anything and never guesses emails
    Then ask whether to continue. Stop until they say yes.
-2. **Check it works**: Python 3.8+ (`python --version`), then `scripts/validate_leads.py templates/example-lead.json` (full paths) must say `0 error(s)`. If Python is missing, say how to install it and stop.
+2. **Check it works**: Python 3.8+ (`python --version`, or `python3 --version`), then `scripts/validate_leads.py templates/example-lead.json` (full paths) must say `0 error(s)`. If Python is missing, say how to install it and stop.
 3. **Ask about their business** with the question box: company name and what they sell; where they sell; usual kinds of customer ("not sure" is fine); usual company size.
 4. **Save the answers** to the configuration below (`seller.company_name`, `seller.services`, `markets`, `target_industries`, `target_size`), change nothing else, and show the changed lines.
 5. **Show how to use it**: three example requests that fit their business, and how to open the dashboard later. Ask whether they want a first 5-lead search now; run it only if they say yes.
@@ -103,6 +104,7 @@ data_mode: free                              # free = no paid APIs, no paid look
                                              # paid_allowed = paid providers may be used within `spend` limits, after approval.
 seller:
   company_name: null                        # set per user; fills [Seller company] in templates. If null, ask before drafting messages.
+  logo: assets/sztech-logo.svg                           # image shown on the dashboard and reports: path to .svg/.png/.jpg/.webp, absolute or relative to this folder
   sender_signature: "[Your Name], [Title], [Seller company], [Contact details]"
   services: [CRM, ERP, accounting/e-invoicing, healthcare software,
              real-estate software, custom websites/applications,

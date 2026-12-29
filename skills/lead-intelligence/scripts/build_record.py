@@ -354,7 +354,7 @@ class Builder:
                 unknowns.append("Named decision-maker (only a general contact found)")
             self.p_note = "no named decision-maker yet: status research_queue until one is found"
         city = (locs[0].get("city") or "").lower()
-        key = self.site_dom or f"{re.sub(r'[^a-z0-9]+', ' ', (comp.get('name') or '').lower()).strip()}|{city}"
+        key = self.site_dom or V.name_key(comp.get("name"), city)
         notes = self.n.get("notes")
         if disq:
             notes = f"Disqualified: {disq}" + (f" | {notes}" if notes else "")

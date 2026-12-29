@@ -39,7 +39,7 @@ This file is the single source of truth for every status and label value used by
 | any except `suppressed` | `disqualified`, `suppressed` |
 | `suppressed` | nothing, except `lead_repo.py unsuppress` run on the user's explicit instruction with a reason |
 
-Guards: `approved_for_outreach` needs `compliance.outreach_approval = approved`, `compliance.suppression_checked = true` and a contact with `outreach_permission = permitted`. `contacted` is only reachable from `approved_for_outreach`.
+Guards: `approved_for_outreach` needs `compliance.outreach_approval = approved`, `compliance.suppression_checked = true` and a contact with `outreach_permission = permitted`. `contacted` is only reachable from `approved_for_outreach`. The user can complete these checks in the dashboard's approval checklist; `apply` records them after checking the do-not-contact list. Never fill in or edit that approval for the user.
 
 ## Field verification status (`verification_status`, `email_status`, `phone_status`)
 

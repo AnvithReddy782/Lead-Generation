@@ -42,13 +42,17 @@ Commands
   brief start NAME [--now]               begin the due run (job NAME-<date>); does nothing if not due or already run
   brief finish NAME [--notify]           after merge: close the run, write reports/NAME-digest.md, optional notification
   brief list | show | history | pause | resume | delete NAME
+  apply  FILE                            apply a changes file exported from the dashboard (status moves,
+                                         notes, follow-ups); rules re-checked; safe to run twice
   report [--job NAME]                    rebuild reports/dashboard.html (all leads, filters);
                                          with --job also reports/<job>.html and reports/<job>.csv
                                          (runs automatically after merge, status and suppress)
 """
 import argparse
+import base64
 import copy
 import csv
+import hashlib
 import io
 import json
 import os
@@ -154,20 +158,21 @@ def norm_email(e):
     return (e or "").strip().lower() or None
 
 
-def norm_phone(p):
-    digits = re.sub(r"\D", "", p or "")
-    return digits or None
+norm_phone, norm_name = V.norm_phone, V.norm_name
 
 
-def norm_name(n):
-    n = (n or "").lower()
-    n = re.sub(r"\b(llc|l\.l\.c|fze|fz-llc|fzco|pvt|private|ltd|limited|inc|co|company|est|establishment)\b\.?", " ", n)
-    return re.sub(r"[^a-z0-9]+", " ", n).strip()
+def csv_safe(v):
+    """Stop spreadsheets from running a cell as a formula. Plain phone numbers (+971 4 ...) stay as they are."""
+    if isinstance(v, str) and re.match(r"\s*[=+\-@\t\r]", v) and not re.fullmatch(r"\+?[\d\s().-]+", v):
+        return "'" + v
+    return v
 
 
 def make_key(rec):
     if rec.get("dedupe_key"):
-        return rec["dedupe_key"].strip().lower()
+        key = rec["dedupe_key"].strip().lower()
+        if not key.startswith("|"):  # older versions wrote "|city" for names in non-Latin scripts
+            return key
     company = rec.get("company") or rec
     dom = V.normalize_domain(company.get("website"))
     if dom:
@@ -177,8 +182,34 @@ def make_key(rec):
     if locs:
         city = locs[0].get("city") or ""
     city = city or rec.get("city") or ""
-    name = norm_name(company.get("name"))
-    return f"{name}|{norm_name(city)}" if name else None
+    return V.name_key(company.get("name"), city)
+
+
+def lead_domains(lead):
+    """Website domains of a lead or candidate: its key (when that is a domain) and its website."""
+    key = make_key(lead)
+    company = lead.get("company") or lead
+    return {key if key and "|" not in key else None, V.normalize_domain(company.get("website"))} - {None, ""}
+
+
+def lead_cities(lead):
+    return {norm_name(l.get("city")) for l in lead.get("locations") or []} | {norm_name(lead.get("city"))} - {""}
+
+
+def find_existing(master, rec, key):
+    """(stored key, other possible matches) for a record. The key decides; when either side has no website,
+    the same name in the same city decides. Different websites, branches and unclear cases are never joined."""
+    leads = master["leads"]
+    if key in leads:
+        return key, []
+    name = norm_name((rec.get("company") or rec).get("name"))
+    cities, doms = lead_cities(rec) - {""}, lead_domains(rec)
+    if not name or not cities or rec.get("parent_lead_id"):
+        return None, []
+    hits = [k for k, l in leads.items()
+            if not l.get("parent_lead_id") and not (doms and lead_domains(l))
+            and norm_name((l.get("company") or {}).get("name")) == name and cities & lead_cities(l)]
+    return (hits[0], []) if len(hits) == 1 else (None, [leads[k]["lead_id"] for k in hits])
 
 
 def lead_emails(lead):
@@ -204,6 +235,8 @@ class Repo:
 
     def init(self):
         self.root.mkdir(parents=True, exist_ok=True)
+        if os.name != "nt":  # contact details: only this account may read them (Windows home folders already are)
+            os.chmod(self.root, 0o700)
         (self.root / "jobs").mkdir(exist_ok=True)
         (self.root / "backups").mkdir(exist_ok=True)
         if not self.master_path.exists():
@@ -233,17 +266,31 @@ class Repo:
                                 ensure_ascii=False) + "\n")
 
 
+# Mail services many unrelated people share: blocking one as a domain would block them all.
+SHARED_MAIL = {"gmail.com", "googlemail.com", "outlook.com", "hotmail.com", "live.com", "msn.com", "yahoo.com",
+               "ymail.com", "icloud.com", "me.com", "aol.com", "proton.me", "protonmail.com", "zoho.com",
+               "yandex.com", "rediffmail.com", "eim.ae", "emirates.net.ae"}
+
+
+def in_domain(domain, blocked):
+    return bool(domain) and (domain == blocked or domain.endswith("." + blocked))
+
+
+def email_in_domain(email, blocked):
+    return bool(email) and blocked not in SHARED_MAIL and in_domain(email.rsplit("@", 1)[-1], blocked)
+
+
 def suppressed_match(lead_or_candidate, supp):
-    key = make_key(lead_or_candidate)
-    domain = key if key and "|" not in key else None
+    domains = lead_domains(lead_or_candidate)
     emails = lead_emails(lead_or_candidate) | {norm_email(lead_or_candidate.get("email"))} - {None}
     phones = lead_phones(lead_or_candidate) | {norm_phone(lead_or_candidate.get("phone"))} - {None}
     for e in supp["entries"]:
-        if e["type"] == "domain" and domain and (domain == e["value"] or domain.endswith("." + e["value"])):
+        if e["type"] == "domain" and (any(in_domain(d, e["value"]) for d in domains) or
+                                      any(email_in_domain(m, e["value"]) for m in emails)):
             return e
         if e["type"] == "email" and e["value"] in emails:
             return e
-        if e["type"] == "phone" and e["value"] in phones:
+        if e["type"] == "phone" and any(V.same_phone(e["value"], p) for p in phones):
             return e
     return None
 
@@ -292,6 +339,46 @@ def transition_problem(lead, new):
             return "approved_for_outreach needs compliance.outreach_approval = approved and suppression_checked = true"
         if not any(c.get("outreach_permission") == "permitted" for c in lead.get("contacts") or []):
             return "approved_for_outreach needs a contact with outreach_permission = permitted"
+    return None
+
+
+def record_approval(lead, approval):
+    """Record the user's own approval from the dashboard checklist. The caller has already checked the
+    do-not-contact list. Returns a reason if it is refused; the lead is only changed when it is accepted."""
+    if not isinstance(approval, dict):
+        return "the approval checklist is missing"
+    if approval.get("allowed") is not True or approval.get("no_opt_out") is not True:
+        return "both checks in the approval checklist must be confirmed"
+    if (lead.get("compliance") or {}).get("outreach_approval") == "rejected":
+        return "outreach to this lead was rejected earlier; ask your agent to review that decision first"
+
+    def details(c):
+        return (norm_email((c.get("business_email") or {}).get("value")),
+                norm_phone((c.get("business_phone") or {}).get("value")))
+    contacts = lead.get("contacts") or []
+    chosen = []
+    for want in approval.get("contacts") or []:
+        want = want if isinstance(want, dict) else {}
+        found = [c for c in contacts if (c.get("name") or None) == (want.get("name") or None)
+                 and details(c) == (norm_email(want.get("email")), norm_phone(want.get("phone")))]
+        if not found:
+            return "a chosen contact has changed since the dashboard was made; reopen it and approve again"
+        chosen += [c for c in found if c not in chosen]
+    if not any(any(details(c)) for c in chosen):
+        return "choose at least one contact with an email or phone"
+    for c in chosen:
+        email, phone = details(c)
+        for other in contacts:
+            oemail, ophone = details(other)
+            if other.get("outreach_permission") in BLOCKED_PERMISSIONS and (
+                    other is c or (email and email == oemail) or (phone and ophone and V.same_phone(phone, ophone))):
+                return f"{c.get('name') or 'the general contact'} has opted out or is blocked"
+    at = now_iso()
+    for c in chosen:
+        c["outreach_permission"] = "permitted"
+    lead["compliance"] = dict(lead.get("compliance") or {}, outreach_approval="approved", suppression_checked=True,
+                              suppression_checked_at=at, approved_at=at,
+                              approved_by=str(approval.get("by") or "").strip()[:200] or "dashboard user")
     return None
 
 
@@ -348,40 +435,81 @@ def contact_key(c):
     return (norm_name(c.get("name")) or None, norm_email((c.get("business_email") or {}).get("value")))
 
 
+CHECKED = {"syntax_checked", "domain_checked", "deliverability_checked", "phone_format_checked", "company_confirmed"}
+
+
+def is_empty(v):
+    return v is None or v == "" or v == [] or v == {}
+
+
+def merge_field(of, nf):
+    """Combine two records of the same email or phone value: keep an earlier check the new research did not repeat."""
+    out = dict(of, **{k: v for k, v in nf.items() if not is_empty(v)})
+    out["source_ids"] = list(dict.fromkeys((of.get("source_ids") or []) + (nf.get("source_ids") or [])))
+    if of.get("verification_status") in CHECKED and nf.get("verification_status") not in CHECKED | {"stale", "conflicting"}:
+        out["verification_status"] = of["verification_status"]
+    return out
+
+
 def merge_contacts(old_contacts, new_contacts, sources_by_id, notes):
     result = [copy.deepcopy(c) for c in old_contacts]
     for nc in new_contacts:
+        nc = copy.deepcopy(nc)
         nname, nemail = contact_key(nc)
         nphone = norm_phone((nc.get("business_phone") or {}).get("value"))
         match = None
         for oc in result:
             oname, oemail = contact_key(oc)
             ophone = norm_phone((oc.get("business_phone") or {}).get("value"))
+            if bool(nname) != bool(oname) and "general_contact" in {nc.get("role_normalized"), oc.get("role_normalized")}:
+                continue  # a named person who shares the general inbox is still a separate contact
             if (nname and nname == oname) or (nemail and nemail == oemail) \
-                    or (not nname and not oname and nphone and nphone == ophone) \
+                    or (not nname and not oname and V.same_phone(nphone, ophone)) \
                     or (not (nname or nemail or nphone or oname or oemail or ophone)
                         and nc.get("role_normalized") == oc.get("role_normalized")):
                 match = oc
                 break
         if match is None:
-            result.append(copy.deepcopy(nc))
+            blocked = next((c["outreach_permission"] for c in result if nemail and contact_key(c)[1] == nemail
+                            and c.get("outreach_permission") in BLOCKED_PERMISSIONS), None)
+            if blocked:
+                nc["outreach_permission"] = blocked
+            result.append(nc)
             continue
-        # Opt-outs are permanent: never relax them.
-        if match.get("outreach_permission") in BLOCKED_PERMISSIONS:
-            keep_perm = match["outreach_permission"]
-        else:
-            keep_perm = nc.get("outreach_permission", match.get("outreach_permission"))
+        # Opt-outs are permanent, and new research that did not review permission never undoes a review.
+        if match.get("outreach_permission") in BLOCKED_PERMISSIONS or \
+                nc.get("outreach_permission") in {None, "not_reviewed"}:
+            nc["outreach_permission"] = match.get("outreach_permission") or "not_reviewed"
         for fkey in ("business_email", "business_phone"):
-            of, nf = match.get(fkey), nc.get(fkey)
-            if of and nf and of.get("value") != nf.get("value") and is_official(of, sources_by_id) \
-                    and not is_official(nf, sources_by_id):
+            of, nf = match.get(fkey) or {}, nc.get(fkey) or {}
+            ov, nv = of.get("value"), nf.get("value")
+            if not ov:
+                continue
+            if not nv:
+                nc[fkey] = of
+                notes.append(f"kept saved {fkey} {ov!r}: this research did not find one")
+            elif norm_email(ov) == norm_email(nv) if fkey == "business_email" else norm_phone(ov) == norm_phone(nv):
+                nc[fkey] = merge_field(of, nf)
+            elif is_official(of, sources_by_id) and not is_official(nf, sources_by_id):
                 alts = of.setdefault("alternatives", [])
-                alts.append({"value": nf.get("value"), "source_ids": nf.get("source_ids", [])})
-                notes.append(f"kept official {fkey} {of.get('value')!r}; new value stored as alternative")
-                nc = dict(nc, **{fkey: of})
-        match.update(copy.deepcopy(nc))
-        match["outreach_permission"] = keep_perm
+                if not any(a.get("value") == nv for a in alts):
+                    alts.append({"value": nv, "source_ids": nf.get("source_ids", [])})
+                notes.append(f"kept official {fkey} {ov!r}; new value stored as alternative")
+                nc[fkey] = of
+        same_title = not nc.get("title_exact") or norm_name(nc.get("title_exact")) == norm_name(match.get("title_exact"))
+        if same_title and nc.get("authority_level") in {None, "unknown"} and match.get("authority_level"):
+            nc["authority_level"] = match["authority_level"]
+            nc["authority_rationale"] = match.get("authority_rationale")
+        match.update({k: v for k, v in nc.items() if not is_empty(v) or k not in match})
     return result
+
+
+def merge_notes(old, new):
+    """Saved notes (calls, dashboard notes) are never replaced; new text is added once, with its date."""
+    old, new = (old or "").strip(), (new or "").strip()
+    if not new or new in old:
+        return old or None
+    return f"{old}\n[{now_iso()[:10]}] {new}" if old else new
 
 
 def merge_lead(stored, incoming, job):
@@ -404,17 +532,30 @@ def merge_lead(stored, incoming, job):
             "reason": f"re-scored in job {job}",
         })
 
-    for k in ("company", "locations", "field_provenance", "service_fit", "buying_signals", "scores",
-              "priority_tier", "recommended_next_action", "last_researched_at", "notes"):
+    for k in ("service_fit", "buying_signals", "scores", "priority_tier"):
         if k in body:
             merged[k] = body[k]
+    # new research replaces a value only when it found one
+    for k in ("company", "field_provenance"):
+        if k in body:
+            merged[k] = dict(stored.get(k) or {}, **{f: v for f, v in (body[k] or {}).items()
+                                                     if not is_empty(v) or f not in (stored.get(k) or {})})
+    for k in ("recommended_next_action", "last_researched_at"):
+        if not is_empty(body.get(k)):
+            merged[k] = body[k]
+    if not stored.get("locations") or any(l.get("city") or l.get("address_original") for l in body.get("locations") or []):
+        merged["locations"] = body.get("locations") or []
+    if "notes" in stored or "notes" in body:
+        merged["notes"] = merge_notes(stored.get("notes"), body.get("notes"))
     merged["contacts"] = merge_contacts(stored.get("contacts") or [], body.get("contacts") or [], sources_by_id, notes)
 
+    # a compliance decision stays until someone makes a new one; "not reviewed" is not a decision
     comp = dict(stored.get("compliance") or {})
-    comp.update({k: v for k, v in (body.get("compliance") or {}).items() if v is not None})
-    if (stored.get("compliance") or {}).get("outreach_approval") == "approved" and \
-            (body.get("compliance") or {}).get("outreach_approval") in {None, "not_reviewed"}:
-        comp["outreach_approval"] = "approved"
+    for k, v in (body.get("compliance") or {}).items():
+        undecided = is_empty(v) or (k == "outreach_approval" and v == "not_reviewed") or \
+            (k == "suppression_checked" and not v) or k == "notes"
+        if not undecided or is_empty(comp.get(k)):
+            comp[k] = v
     merged["compliance"] = comp
 
     new_status = body.get("status", stored.get("status"))
@@ -426,6 +567,10 @@ def merge_lead(stored, incoming, job):
         merged["status"] = new_status
     merged["lead_id"] = stored["lead_id"]
     merged["dedupe_key"] = stored["dedupe_key"]
+    dom = V.normalize_domain((merged.get("company") or {}).get("website"))
+    if dom and "|" in stored["dedupe_key"]:
+        merged["dedupe_key"] = dom
+        notes.append(f"website found: key changed from {stored['dedupe_key']!r} to {dom!r}")
     return merged, notes
 
 
@@ -461,13 +606,14 @@ def cmd_check(repo, args):
         key = make_key(c)
         name = (c.get("company") or c).get("name")
         hit = suppressed_match(c, supp)
-        stored = master["leads"].get(key) if key else None
+        skey, unclear = find_existing(master, c, key) if key else (None, [])
+        stored = master["leads"].get(skey)
         if hit:
             res, detail = "suppressed", f"{hit['type']} {hit['value']}: {hit.get('reason', '')}"
         elif not key:
             res, detail = "no_key", "needs a website, or a name plus city"
         elif stored is None:
-            res, detail = "new", ""
+            res, detail = "new", f"same name and city as {', '.join(unclear)}: check for a duplicate" if unclear else ""
         elif stored.get("status") in {"suppressed"}:
             res, detail = "suppressed", f"{stored['lead_id']} is suppressed"
         elif stored.get("status") == "disqualified":
@@ -497,6 +643,10 @@ def cmd_merge(repo, args):
             key = make_key(rec)
             rec["dedupe_key"] = key
             label = rec.get("lead_id") or key
+            if not key:
+                summary["rejected"] += 1
+                print(f"REJECTED {label}: needs a website, or a name plus city")
+                continue
             rep = V.Report()
             V.validate_lead(rep, copy.deepcopy(rec), cfg, today)
             if rep.errors and not args.force:
@@ -506,7 +656,8 @@ def cmd_merge(repo, args):
                     print("   ", e)
                 continue
             hit = suppressed_match(rec, supp)
-            stored = master["leads"].get(key)
+            skey, unclear = find_existing(master, rec, key)
+            stored = master["leads"].get(skey)
             if hit or (stored and stored.get("status") == "suppressed"):
                 summary["skipped_suppressed"] += 1
                 print(f"SKIPPED  {label}: on do-not-contact list" + (f" ({hit['type']} {hit['value']})" if hit else ""))
@@ -519,16 +670,21 @@ def cmd_merge(repo, args):
                 master["leads"][key] = rec
                 summary["added"] += 1
                 print(f"ADDED    {rec['lead_id']} {key}")
+                if unclear:
+                    print(f"   note: same name and city as {', '.join(unclear)}; check for a duplicate")
                 repo.log("added", rec["lead_id"], args.job, key=key, status=rec.get("status"),
                          tier=rec.get("priority_tier"))
                 continue
             merged, notes = merge_lead(stored, rec, args.job)
+            key = merged["dedupe_key"]
             if merged == stored:
                 summary["unchanged"] += 1
                 print(f"SAME     {stored['lead_id']} {key}")
                 if args.job:
                     repo.log("seen", stored["lead_id"], args.job, key=key)
                 continue
+            if key != skey:
+                del master["leads"][skey]
             master["leads"][key] = merged
             summary["updated"] += 1
             print(f"UPDATED  {stored['lead_id']} {key}" + (f" (tier {stored.get('priority_tier')} -> {merged.get('priority_tier')})"
@@ -584,6 +740,10 @@ def supp_entry(args):
 
 def cmd_suppress(repo, args):
     typ, val = supp_entry(args)
+    if not val:
+        die(f"that is not a usable {typ}")
+    if typ == "domain" and val in SHARED_MAIL:
+        die(f"{val} is a shared mail service; use --email with the person's full address")
     with locked(repo.root):
         master, supp = repo.load()
         if not any(e["type"] == typ and e["value"] == val for e in supp["entries"]):
@@ -591,15 +751,16 @@ def cmd_suppress(repo, args):
             write_json(repo.supp_path, supp)
         changed = []
         for key, lead in master["leads"].items():
-            if typ == "domain" and (key == val or key.endswith("." + val)):
+            own_domain = typ == "domain" and any(in_domain(d, val) for d in lead_domains(lead))
+            if own_domain:
                 if lead.get("status") != "suppressed":
                     lead["status"] = "suppressed"
                     changed.append(lead["lead_id"])
             for c in lead.get("contacts") or []:
                 e = norm_email((c.get("business_email") or {}).get("value"))
                 p = norm_phone((c.get("business_phone") or {}).get("value"))
-                if (typ == "email" and e == val) or (typ == "phone" and p == val) or \
-                        (typ == "domain" and (key == val or key.endswith("." + val))):
+                if (typ == "email" and e == val) or (typ == "phone" and V.same_phone(p, val)) or \
+                        own_domain or (typ == "domain" and email_in_domain(e, val)):
                     if c.get("outreach_permission") not in BLOCKED_PERMISSIONS:
                         c["outreach_permission"] = "do_not_contact"
                         changed.append(f"{lead['lead_id']} contact")
@@ -613,6 +774,10 @@ def cmd_unsuppress(repo, args):
     with locked(repo.root):
         master, supp = repo.load()
         before = len(supp["entries"])
+        if typ == "phone" and not any(e["type"] == typ and e["value"] == val for e in supp["entries"]):
+            same = [e["value"] for e in supp["entries"] if e["type"] == typ and V.same_phone(e["value"], val)]
+            if len(same) == 1:  # the same line, saved in another format
+                val = same[0]
         supp["entries"] = [e for e in supp["entries"] if not (e["type"] == typ and e["value"] == val)]
         if len(supp["entries"]) == before:
             die(f"{typ} {val} is not on the suppression list")
@@ -620,7 +785,7 @@ def cmd_unsuppress(repo, args):
         reopened = []
         if typ == "domain":
             for key, lead in master["leads"].items():
-                if (key == val or key.endswith("." + val)) and lead.get("status") == "suppressed":
+                if any(in_domain(d, val) for d in lead_domains(lead)) and lead.get("status") == "suppressed":
                     lead["status"] = "needs_human_review"
                     reopened.append(lead["lead_id"])
         repo.save_master(master)
@@ -704,7 +869,7 @@ def cmd_export(repo, args):
                 contacts = lead.get("contacts") or [{}]
                 for c in contacts:
                     e, p = c.get("business_email") or {}, c.get("business_phone") or {}
-                    w.writerow({
+                    row = {
                         "lead_id": lead.get("lead_id"), "company": (lead.get("company") or {}).get("name"),
                         "website": (lead.get("company") or {}).get("website"), "city": loc.get("city"),
                         "country": loc.get("country"), "priority_tier": lead.get("priority_tier"),
@@ -718,7 +883,8 @@ def cmd_export(repo, args):
                         "phone_status": p.get("verification_status"),
                         "outreach_permission": c.get("outreach_permission"),
                         "recommended_next_action": lead.get("recommended_next_action"),
-                        "last_researched_at": lead.get("last_researched_at")})
+                        "last_researched_at": lead.get("last_researched_at")}
+                    w.writerow({k: csv_safe(v) for k, v in row.items()})
     repo.log("export", None, args.job, out=str(out), count=len(rows), format=args.format)
     print(f"Exported {len(rows)} lead(s) to {out} (suppressed leads excluded).")
 
@@ -1224,6 +1390,7 @@ def lead_row(lead, jobs, job_targets):
         "signals": (sc.get("buying_signal_strength") or {}).get("total"),
         "fit_dims": dims(sc.get("icp_fit")), "data_dims": dims(sc.get("data_confidence")),
         "why": (lead.get("service_fit") or [{}])[0].get("potential_implication"),
+        "services": sorted({str(f.get("service")).strip() for f in lead.get("service_fit") or [] if f.get("service")}),
         "service_fit": [{"fact": f.get("observed_fact"), "implication": f.get("potential_implication"),
                          "level": f.get("fit_level"), "confidence": f.get("confidence"), "service": f.get("service")}
                         for f in lead.get("service_fit") or []],
@@ -1234,8 +1401,15 @@ def lead_row(lead, jobs, job_targets):
         "email": next((c["email"] for c in contacts if c["email"]), None),
         "phone": next((c["phone"] for c in contacts if c["phone"]), None),
         "contacts": contacts, "has_named": bool(named),
+        "do_not_contact": bool(contacts) and all(c["permission"] in BLOCKED_PERMISSIONS for c in contacts),
+        "compliance_ok": compliance_ok(lead),
+        "approval": (lead.get("compliance") or {}).get("outreach_approval"),
+        "compliance_note": (lead.get("compliance") or {}).get("notes"),
+        "moves": sorted((TRANSITIONS.get(lead.get("status"), set()) | {"disqualified"}) - {lead.get("status")})
+                 if lead.get("status") != "suppressed" else [],
+        "follow_up": lead.get("follow_up") if isinstance(lead.get("follow_up"), dict) else None,
         "next": lead.get("recommended_next_action"), "notes": lead.get("notes"),
-        "unknowns": lead.get("unknowns") or [],
+        "unknowns": lead.get("unknowns") or sc.get("unknowns") or [],
         "sources": [{"id": s.get("source_id"), "name": s.get("source_name"), "url": s.get("source_url"),
                      "type": s.get("source_type"), "date": s.get("retrieved_at")} for s in lead.get("sources") or []],
         "researched": (lead.get("last_researched_at") or "")[:10],
@@ -1243,6 +1417,68 @@ def lead_row(lead, jobs, job_targets):
         "history": [{"at": (h.get("at") or "")[:10], "tier": h.get("priority_tier"),
                      "fit": h.get("icp_fit"), "data": h.get("data_confidence")} for h in lead.get("score_history") or []],
     }
+
+
+def compliance_ok(lead):
+    comp = lead.get("compliance") or {}
+    return (comp.get("outreach_approval") == "approved" and bool(comp.get("suppression_checked"))
+            and any(c.get("outreach_permission") == "permitted" for c in lead.get("contacts") or []))
+
+
+def seller_config():
+    """company_name, sender_signature and logo from SKILL.md's seller block (None when unset)."""
+    out = {"company_name": None, "sender_signature": None, "logo": None}
+    if not SKILL_MD.exists():
+        return out
+    m = re.search(r"^seller:\s*\n((?:[ \t]+.*\n)+)", SKILL_MD.read_text(encoding="utf-8"), re.M)
+    for k in out:
+        v = re.search(rf"^\s+{k}:\s*(.*?)\s*(?:#.*)?$", m.group(1), re.M) if m else None
+        v = v.group(1).strip().strip('"').strip("'") if v else ""
+        out[k] = None if v in {"", "null", "~"} else v
+    return out
+
+
+LOGO_TYPES = {".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
+              ".webp": "image/webp"}
+
+
+def logo_data(path):
+    """The seller's logo as a data URI, so reports stay one self-contained offline file."""
+    if not path:
+        return None
+    p = Path(path).expanduser()
+    p = p if p.is_absolute() else SKILL_MD.parent / p
+    mime = LOGO_TYPES.get(p.suffix.lower())
+    if not mime:
+        print(f"WARNING: seller.logo {path}: use one of {', '.join(LOGO_TYPES)}; showing no logo", file=sys.stderr)
+        return None
+    try:
+        return f"data:{mime};base64,{base64.b64encode(p.read_bytes()).decode('ascii')}"
+    except OSError as e:
+        print(f"WARNING: seller.logo {path} cannot be read ({e.strerror}); showing no logo", file=sys.stderr)
+        return None
+
+
+def data_id(repo):
+    return hashlib.sha1(str(repo.root.resolve()).lower().encode("utf-8")).hexdigest()[:12]
+
+
+def dashboard_log(repo):
+    """(ids of dashboard changes applied, {id: reason} of those rejected and not applied since)."""
+    ids, rejected = set(), {}
+    if repo.events_path.exists():
+        for line in repo.events_path.read_text(encoding="utf-8").splitlines():
+            if '"dashboard_change' not in line:
+                continue
+            try:
+                e = json.loads(line)
+            except ValueError:
+                continue
+            if e.get("action") == "dashboard_change" and e.get("change_id"):
+                ids.add(e["change_id"])
+            elif e.get("action") == "dashboard_change_rejected" and e.get("change_id"):
+                rejected[e["change_id"]] = e.get("reason")
+    return ids, {k: v for k, v in rejected.items() if k not in ids}
 
 
 def build_report_data(repo, focus_job=None):
@@ -1262,14 +1498,62 @@ def build_report_data(repo, focus_job=None):
     targets = {k: v["targets"] for k, v in jobs.items()}
     leads = [lead_row(l, membership.get(l.get("lead_id"), {}), targets) for l in master["leads"].values()
              if l.get("status") != "suppressed" and not suppressed_match(l, supp)]
+    log = dashboard_log(repo)
+    seller = seller_config()
+    seller["logo"] = logo_data(seller["logo"])
     leads.sort(key=lambda r: ({"A": 0, "B": 1}.get(r["tier"], 2), -(r["fit"] or 0) - (r["data"] or 0)))
     return {"generated_at": now_iso(), "focus_job": focus_job, "jobs": jobs, "leads": leads,
-            "suppressed_count": len(supp["entries"])}
+            "suppressed_count": len(supp["entries"]), "seller": seller, "data_id": data_id(repo),
+            "applied": sorted(log[0]), "rejected": log[1], "script": home_path(Path(__file__).resolve()),
+            "python": "python" if os.name == "nt" else "python3",
+            "transitions": {k: sorted(v) for k, v in TRANSITIONS.items()},
+            "data_dir": home_path(repo.root.resolve())}
+
+
+FONT_RANGES = {
+    "latin-ext": "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,"
+                 "U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF",
+    "latin": "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,"
+             "U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD"}
+
+
+def font_css():
+    """Poppins as embedded fonts, so reports look the same offline and never contact a font service."""
+    css = []
+    for weight in (400, 500, 600, 700):
+        for part, chars in FONT_RANGES.items():
+            f = SKILL_MD.parent / "assets" / "fonts" / f"poppins-{weight}-{part}.woff2"
+            if f.exists():  # without the file the page uses its fallback fonts
+                css.append("@font-face{font-family:Poppins;font-style:normal;font-display:swap;"
+                           f"font-weight:{weight};src:url(data:font/woff2;base64,"
+                           f"{base64.b64encode(f.read_bytes()).decode('ascii')}) format('woff2');unicode-range:{chars}}}")
+    return "\n".join(css)
+
+
+def csp_tag(tpl):
+    """Browser-enforced rules: only this page's own script runs, and nothing can be sent or loaded over the network."""
+    hashes = " ".join("'sha256-" + base64.b64encode(hashlib.sha256(s.encode("utf-8")).digest()).decode("ascii") + "'"
+                      for s in re.findall(r"<script>(.*?)</script>", tpl, re.S))
+    return ("<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; img-src data:; font-src data:; "
+            f"style-src 'unsafe-inline'; script-src {hashes}; base-uri 'none'; form-action 'none'\">")
+
+
+def session_data(data, job):
+    """Report data for one session: only its own leads, so sharing the file never shares the rest of the list."""
+    leads = [dict(l, sessions={job: l["sessions"][job]}) for l in data["leads"] if job in l["sessions"]]
+    return dict(data, focus_job=job, jobs={job: data["jobs"][job]}, leads=leads, suppressed_count=0)
+
+
+def home_path(p):
+    """Path for commands shown in reports, without the user's account name."""
+    p, home = str(p), str(Path.home())
+    return "$HOME" + p[len(home):] if p.lower().startswith(home.lower() + os.sep) else p
 
 
 def write_dashboard(data, out):
     tpl = (SKILL_MD.parent / "templates" / "dashboard.html").read_text(encoding="utf-8")
-    blob = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
+    tpl = tpl.replace("<!--CSP-->", csp_tag(tpl)).replace("/*FONTS*/", font_css())
+    blob = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")  # no text in a record can open or close a tag
     out.parent.mkdir(parents=True, exist_ok=True)
     tmp = out.with_suffix(".tmp")
     tmp.write_text(tpl.replace("__LEAD_DATA__", blob), encoding="utf-8")
@@ -1283,7 +1567,7 @@ def write_session_csv(rows, out):
         w = csv.DictWriter(fh, fieldnames=cols, extrasaction="ignore")
         w.writeheader()
         for r in rows:
-            w.writerow(dict(r, session_result=r["session_result"], outside_target_area="yes" if r["outside_target"] else ""))
+            w.writerow({k: csv_safe(v) for k, v in dict(r, outside_target_area="yes" if r["outside_target"] else "").items()})
 
 
 def refresh_reports(repo, job=None, verbose=False):
@@ -1297,14 +1581,116 @@ def refresh_reports(repo, job=None, verbose=False):
     for name in data["jobs"]:
         if name != job and (rdir / f"{name}.html").exists():
             rows = [dict(r, session_result=r["sessions"][name]) for r in data["leads"] if name in r["sessions"]]
-            write_dashboard(dict(data, focus_job=name), rdir / f"{name}.html")
+            write_dashboard(session_data(data, name), rdir / f"{name}.html")
             write_session_csv(rows, rdir / f"{name}.csv")
     if job and job in data["jobs"]:
         rows = [dict(r, session_result=r["sessions"][job]) for r in data["leads"] if job in r["sessions"]]
-        write_dashboard(dict(data, focus_job=job), rdir / f"{job}.html")
+        write_dashboard(session_data(data, job), rdir / f"{job}.html")
         write_session_csv(rows, rdir / f"{job}.csv")
         msg += [f"Session report: {rdir / (job + '.html')}", f"Session CSV: {rdir / (job + '.csv')} ({len(rows)} lead(s))"]
     print("\n".join(msg) if verbose or job else msg[0])
+
+
+def is_date(s):
+    try:
+        return bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(s))) and bool(datetime.strptime(str(s), "%Y-%m-%d"))
+    except ValueError:
+        return False
+
+
+def cmd_apply(repo, args):
+    """Apply a changes file exported from the dashboard. Every status move is re-checked."""
+    repo.require()
+    try:
+        doc = json.loads(Path(args.file).read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError) as e:
+        die(f"cannot read {args.file}: {e}")
+    if not isinstance(doc, dict) or doc.get("format") != "lead-dashboard-changes" or not isinstance(doc.get("changes"), list):
+        die(f"{args.file} is not a dashboard changes file")
+    if doc.get("data_id") and doc["data_id"] != data_id(repo) and not args.force:
+        die(f"this file was exported from a dashboard of another data folder ({doc.get('data_dir') or doc['data_id']}); "
+            f"this one is {repo.root}. Use --data to pick the right folder, or --force.")
+    changes = sorted((c for c in doc["changes"] if isinstance(c, dict)), key=lambda c: str(c.get("at") or ""))
+    result = {"applied": 0, "already_applied": 0, "rejected": 0}
+    with locked(repo.root):
+        master, supp = repo.load()
+        done, was_rejected = dashboard_log(repo)
+        by_id = {l.get("lead_id"): l for l in master["leads"].values()}
+        for c in changes:
+            cid, lid, kind = str(c.get("id") or ""), c.get("lead_id"), c.get("type")
+            label = f"{lid} {kind}"
+            def reject(why):
+                result["rejected"] += 1
+                print(f"REJECTED {label}: {why}")
+                if cid and was_rejected.get(cid) != why:
+                    repo.log("dashboard_change_rejected", lid, getattr(args, "job", None), change_id=cid, reason=why)
+            if not cid:
+                reject("change has no id"); continue
+            if cid in done:
+                result["already_applied"] += 1; continue
+            lead = by_id.get(lid)
+            if not lead:
+                reject("no such lead"); continue
+            if lead.get("status") == "suppressed" or suppressed_match(lead, supp):
+                reject("lead is on the do-not-contact list; nothing changed"); continue
+            day = str(c.get("at") or "")[:10]
+            day = day if is_date(day) else now_iso()[:10]
+            note = str(c.get("note") or "").strip()[:4000]
+            detail = {}
+            if kind == "status":
+                new, old = c.get("to"), lead.get("status")
+                if new == "suppressed":
+                    reject("use `suppress` with a reason to add someone to the do-not-contact list"); continue
+                if new == "research_queue" and old == "disqualified" and not note:
+                    reject("re-opening a disqualified lead needs a note"); continue
+                checked = lead
+                if new == "approved_for_outreach" and old != new and c.get("approval") is not None:
+                    checked = copy.deepcopy(lead)  # a refused approval must leave nothing behind
+                    problem = record_approval(checked, c["approval"])
+                    if problem:
+                        reject(problem); continue
+                problem = transition_problem(checked, new)
+                if problem:
+                    reject(problem); continue
+                lead.update(checked)
+                lead["status"] = new
+                if note:
+                    lead["notes"] = ((lead.get("notes") or "") + f"\n[{day}] {old} -> {new}: {note}").strip()
+                detail = {"status_from": old, "status_to": new, "note": note or None}
+                if checked is not lead:
+                    detail["approval"] = {"by": lead["compliance"]["approved_by"], "allowed": True, "no_opt_out": True,
+                                          "contacts": [x.get("name") or "general contact" for x in lead["contacts"]
+                                                       if x.get("outreach_permission") == "permitted"]}
+                print(f"STATUS   {lid}: {old} -> {new}")
+            elif kind == "note":
+                if not note:
+                    reject("empty note"); continue
+                lead["notes"] = ((lead.get("notes") or "") + f"\n[{day}] {note}").strip()
+                detail = {"note": note}
+                print(f"NOTE     {lid}: {note[:60]}{'...' if len(note) > 60 else ''}")
+            elif kind == "follow_up":
+                due = c.get("due")
+                if due and not is_date(due):
+                    reject(f"follow-up date {due!r} is not a real date (YYYY-MM-DD)"); continue
+                if due:
+                    lead["follow_up"] = {"due": due, "action": str(c.get("action") or "").strip()[:500] or None,
+                                         "set_at": day}
+                    print(f"FOLLOWUP {lid}: {due} {lead['follow_up']['action'] or ''}".rstrip())
+                else:
+                    lead.pop("follow_up", None)
+                    print(f"FOLLOWUP {lid}: cleared")
+                detail = {"due": due or None, "follow_up_action": c.get("action")}
+            else:
+                reject(f"unknown change type {kind!r}"); continue
+            result["applied"] += 1
+            done.add(cid)
+            repo.log("dashboard_change", lid, getattr(args, "job", None), change_id=cid, change=kind, **detail)
+        if result["applied"]:
+            repo.save_master(master)
+    print("\nSummary:", ", ".join(f"{k}={v}" for k, v in result.items()))
+    refresh_reports(repo, verbose=True)
+    if result["rejected"]:
+        sys.exit(1)
 
 
 def cmd_report(repo, args):
@@ -1405,12 +1791,15 @@ def main():
             q.add_argument("--tool", choices=["claude-desktop", "claude-code", "codex", "antigravity", "cursor",
                                               "windows", "cron", "launchd", "other"])
     p = sub.add_parser("report", parents=[common])
+    p = sub.add_parser("apply", parents=[common])
+    p.add_argument("file", help="lead-changes-*.json exported from the dashboard")
+    p.add_argument("--force", action="store_true", help="apply even if exported from another data folder's dashboard")
 
     args = ap.parse_args()
     repo = Repo(data_dir(args.data))
     {"init": cmd_init, "check": cmd_check, "merge": cmd_merge, "status": cmd_status, "suppress": cmd_suppress,
      "unsuppress": cmd_unsuppress, "stale": cmd_stale, "show": cmd_show, "list": cmd_list, "export": cmd_export,
-     "stats": cmd_stats, "job": cmd_job, "brief": cmd_brief, "report": cmd_report}[args.cmd](repo, args)
+     "stats": cmd_stats, "job": cmd_job, "brief": cmd_brief, "report": cmd_report, "apply": cmd_apply}[args.cmd](repo, args)
     if args.cmd in {"status", "suppress", "unsuppress"}:
         refresh_reports(repo, getattr(args, "job", None))
 
